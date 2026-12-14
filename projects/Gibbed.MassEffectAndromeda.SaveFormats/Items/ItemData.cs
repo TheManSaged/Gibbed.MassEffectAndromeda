@@ -106,6 +106,33 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
         }
         #endregion
 
+        // MODIFIED: used by "Change rank" -- swaps the item definition, keeps all other data.
+        public void ChangeDefinition(string partitionName, GameInfo.ItemDefinition definition)
+        {
+            if (partitionName == null || definition == null)
+            {
+                throw new ArgumentNullException();
+            }
+            this.PartitionName = partitionName;
+            this.Definition = definition;
+        }
+
+        // MODIFIED: used by "Add item" -- creates an empty item of the right class for a definition.
+        public static ItemData CreateNew(string partitionName, GameInfo.ItemDefinition definition)
+        {
+            if (partitionName == null || definition == null)
+            {
+                throw new ArgumentNullException();
+            }
+            var item = ItemDataFactory.Create(definition.Type);
+            item.PartitionName = partitionName;
+            item.Definition = definition;
+            item.Quantity = 1;
+            item.IsNew = true;
+            item.Rarity = -1;
+            return item;
+        }
+
         public virtual void Read(IBitReader reader, ushort version)
         {
             this._Quantity = reader.ReadInt32();

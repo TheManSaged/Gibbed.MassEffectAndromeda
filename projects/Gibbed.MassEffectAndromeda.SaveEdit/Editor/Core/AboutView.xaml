@@ -59,9 +59,19 @@
         </LinearGradientBrush>
     </UserControl.Resources>
     <StackPanel Orientation="Vertical">
+        <Border BorderBrush="DarkOrange"
+                BorderThickness="2"
+                Margin="4"
+                Padding="6">
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="MODIFIED BUILD - this is not gibbed's original editor." FontWeight="Bold" />
+                <LineBreak />
+                <Run Text="Altered from Mass Effect: Andromeda Save Editor 1.0.26 (zlib license, (c) 2017 Rick Gibbed). Changes: open/save decrypted PS4 DATA files (Save Wizard), editing of the real level and skill points, adding items, changing weapon/armor rank. Please do not report problems with this build to gibbed." />
+            </TextBlock>
+        </Border>
         <TextBlock TextWrapping="Wrap"
                    Margin="4">
-            <Run Text="Developed by " /><Hyperlink NavigateUri="http://gib.me/" Foreground="{StaticResource Gibbed}" se:HyperlinkExtensions.IsExternal="true"><Run Text="gibbed" Foreground="{StaticResource Gibbed}" /></Hyperlink><Run Text=" for use with Mass Effect: Andromeda." />
+            <Run Text="Originally developed by " /><Hyperlink NavigateUri="http://gib.me/" Foreground="{StaticResource Gibbed}" se:HyperlinkExtensions.IsExternal="true"><Run Text="gibbed" Foreground="{StaticResource Gibbed}" /></Hyperlink><Run Text=" for use with Mass Effect: Andromeda." />
             <LineBreak />
             <LineBreak />
             <Run Text="You can find the developer on " /><Hyperlink NavigateUri="http://twitter.com/gibbed/" se:HyperlinkExtensions.IsExternal="true">Twitter</Hyperlink><Run Text=", " /><Hyperlink NavigateUri="http://twitch.tv/gibbed/" se:HyperlinkExtensions.IsExternal="true">Twitch</Hyperlink><Run Text=", " /><Hyperlink NavigateUri="http://patreon.com/gibbed/" se:HyperlinkExtensions.IsExternal="true">Patreon</Hyperlink><Run Text="." />

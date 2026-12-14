@@ -107,6 +107,130 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             this._RawItems = new List<InventoryComponent.RawItemData>();
         }
 
+        #region Add item (MODIFIED: not part of Gibbed's original)
+        private List<ItemCatalog.Entry> _AddableItems;
+        private readonly ObservableCollection<ItemCatalog.Entry> _FilteredAddableItems =
+            new ObservableCollection<ItemCatalog.Entry>();
+        private ItemCatalog.Entry _SelectedAddableItem;
+        private string _AddItemFilter = "";
+
+        public ObservableCollection<ItemCatalog.Entry> FilteredAddableItems
+        {
+            get
+            {
+                if (this._AddableItems == null)
+                {
+                    this.UpdateAddableFilter();
+                }
+                return this._FilteredAddableItems;
+            }
+        }
+
+        public ItemCatalog.Entry SelectedAddableItem
+        {
+            get { return this._SelectedAddableItem; }
+            set
+            {
+                this._SelectedAddableItem = value;
+                this.NotifyOfPropertyChange(() => this.SelectedAddableItem);
+                this.NotifyOfPropertyChange(() => this.CanAddItem);
+            }
+        }
+
+        public string AddItemFilter
+        {
+            get { return this._AddItemFilter; }
+            set
+            {
+                this._AddItemFilter = value ?? "";
+                this.NotifyOfPropertyChange(() => this.AddItemFilter);
+                this.UpdateAddableFilter();
+            }
+        }
+
+        private void UpdateAddableFilter()
+        {
+            if (this._AddableItems == null)
+            {
+                this._AddableItems = ItemCatalog.GetAddableItems();
+            }
+
+            var words = this._AddItemFilter.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            this._FilteredAddableItems.Clear();
+            foreach (var entry in this._AddableItems)
+            {
+                if (words.All(w => entry.DisplayName.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    this._FilteredAddableItems.Add(entry);
+                }
+            }
+
+            if (this._SelectedAddableItem != null && this._FilteredAddableItems.Contains(this._SelectedAddableItem) == false)
+            {
+                this.SelectedAddableItem = null;
+            }
+        }
+
+        public bool CanAddItem
+        {
+            get { return this._SelectedAddableItem != null; }
+        }
+
+        public IEnumerable<IResult> AddItem()
+        {
+            var entry = this._SelectedAddableItem;
+            if (entry == null)
+            {
+                yield break;
+            }
+
+            if (this.Shell != null && this.Shell.SaveFile == null)
+            {
+                yield return new MyMessageBox("Open a save first.", "Add item")
+                    .WithIcon(System.Windows.MessageBoxImage.Information);
+                yield break;
+            }
+
+            // Stackable items (no gear data) the save already has: edit the existing stack instead.
+            var existing = this.Items.FirstOrDefault(i => i.PartitionName == entry.PartitionName);
+            if (existing != null && existing.Data.GetType() == typeof(ItemData))
+            {
+                this.SelectedItem = existing;
+                yield return new MyMessageBox(
+                    "You already have this item. It is now selected: change its Quantity instead.",
+                    "Add item")
+                    .WithIcon(System.Windows.MessageBoxImage.Information);
+                yield break;
+            }
+
+            var item = ItemCatalog.CreateItem(entry.PartitionName, entry.Definition, this.Items.Select(i => i.Data));
+            var viewModel = CreateViewModel(this.NextItemId++, item);
+            this.Items.Add(viewModel);
+            this.SelectedItem = viewModel;
+        }
+        #endregion
+
+        private static Items.ItemViewModel CreateViewModel(uint id, ItemData item)
+        {
+            if (item.GetType() == typeof(ItemData))
+            {
+                return new Items.ItemViewModel(id, item);
+            }
+            if (item.GetType() == typeof(GearItemData))
+            {
+                return new Items.GearItemViewModel(id, (GearItemData)item);
+            }
+            if (item.GetType() == typeof(RangedWeaponItemData))
+            {
+                return new Items.RangedWeaponItemViewModel(id, (RangedWeaponItemData)item);
+            }
+            if (item.GetType() == typeof(PowerItemData))
+            {
+                return new Items.PowerItemViewModel(id, (PowerItemData)item);
+            }
+            throw new NotSupportedException();
+        }
+
         public void DuplicateSelectedItem()
         {
             if (this.SelectedItem == null)

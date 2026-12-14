@@ -39,6 +39,12 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             get { return this._SavePath; }
         }
 
+        // MODIFIED: lets the shell default "Save" to the PS4 filter after a PS4 open.
+        public void SetFilterIndex(int filterIndex)
+        {
+            this._FilterIndex = filterIndex;
+        }
+
         public SaveLoad()
         {
             var savePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -66,7 +72,9 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                     ffc => ffc.AddFilter("Career*", this._FilterIndex == 1)
                               .WithDescription("Save Files")
                               .AddFilter("*.json", this._FilterIndex == 2)
-                              .WithDescription("Raw Save Files"))
+                              .WithDescription("Raw Save Files")
+                              .AddFilter("*", this._FilterIndex == 3)
+                              .WithDescription("PS4 Save Wizard DATA (decrypted)"))
                 .WithFileDo(s => fileName = s)
                 .WithFilterIndexDo(i => filterIndex = i);
 
@@ -104,7 +112,9 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                     ffc => ffc.AddFilter("Career*", this._FilterIndex == 1)
                               .WithDescription("Save Files")
                               .AddFilter("*.json", this._FilterIndex == 2)
-                              .WithDescription("Raw Save Files"))
+                              .WithDescription("Raw Save Files")
+                              .AddFilter("*", this._FilterIndex == 3)
+                              .WithDescription("PS4 Save Wizard DATA"))
                 .WithFileDo(s => fileName = s)
                 .WithFilterIndexDo(i => filterIndex = i);
 

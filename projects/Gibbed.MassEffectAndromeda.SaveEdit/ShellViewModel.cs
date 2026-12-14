@@ -248,12 +248,14 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             yield return new DelegateResult(
                 () =>
                 {
-                    if (filterIndex <= 1)
+                    if (filterIndex <= 1 || filterIndex == 3)
                     {
+                        // MODIFIED: auto-detects PS4 DATA vs PC Career files.
                         using (var input = File.OpenRead(fileName))
                         {
-                            saveFile = SaveFormats.SaveFile.Read(input);
+                            saveFile = SaveFormats.SaveFile.ReadAny(input);
                         }
+                        this.SaveLoad.SetFilterIndex(saveFile.IsPs4 == true ? 3 : 1);
                     }
                     else if (filterIndex == 2)
                     {
@@ -324,6 +326,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             }
 
             var saveFile = this.SaveFile;
+            bool ps4Verified = false;
 
             yield return new DelegateResult(
                 () =>
@@ -339,6 +342,26 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                         {
                             saveFile.Serialize(output);
                         }
+                    }
+                    else if (filterIndex == 3)
+                    {
+                        // MODIFIED: PS4 DATA output, using the opened PS4 file as template.
+                        var bytes = saveFile.SerializePs4();
+                        File.WriteAllBytes(fileName, bytes);
+                        var written = File.ReadAllBytes(fileName);
+                        if (written.Length != bytes.Length)
+                        {
+                            throw new IOException("written PS4 file size does not match");
+                        }
+                        using (var verify = new MemoryStream(written, false))
+                        {
+                            var check = SaveFormats.SaveFile.ReadAny(verify);
+                            if (check.IsPs4 == false)
+                            {
+                                throw new IOException("written file was not recognized as PS4 DATA");
+                            }
+                        }
+                        ps4Verified = true;
                     }
                     else if (filterIndex == 2)
                     {
@@ -363,6 +386,15 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                                           "(press Ctrl+C to copy):\n\n" + x.ToString(),
                                           "Error")
                              .WithIcon(MessageBoxImage.Error));
+
+            if (ps4Verified == true)
+            {
+                yield return new MyMessageBox(
+                    "PS4 DATA written and re-read successfully (both CRCs valid).\n" +
+                    "Import it in Save Wizard Advanced Mode.",
+                    "Saved")
+                    .WithIcon(MessageBoxImage.Information);
+            }
         }
     }
 }

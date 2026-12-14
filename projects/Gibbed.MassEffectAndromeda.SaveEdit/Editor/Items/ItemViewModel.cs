@@ -16,6 +16,52 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
             this._Item = item;
         }
 
+        #region Rank (MODIFIED: not part of Gibbed's original)
+        private System.Collections.Generic.List<ItemCatalog.RankOption> _RankOptions;
+
+        public System.Collections.Generic.List<ItemCatalog.RankOption> RankOptions
+        {
+            get
+            {
+                if (this._RankOptions == null)
+                {
+                    this._RankOptions = ItemCatalog.GetRankOptions(this._Item.PartitionName, this._Item.Definition);
+                }
+                return this._RankOptions;
+            }
+        }
+
+        public bool HasRanks
+        {
+            get { return this.RankOptions.Count > 0; }
+        }
+
+        public ItemCatalog.RankOption SelectedRank
+        {
+            get
+            {
+                foreach (var option in this.RankOptions)
+                {
+                    if (option.PartitionName == this._Item.PartitionName)
+                    {
+                        return option;
+                    }
+                }
+                return null;
+            }
+            set
+            {
+                if (value == null || value.PartitionName == this._Item.PartitionName)
+                {
+                    return;
+                }
+                // Swap the definition only; mods, augments, ammo state and the item id stay.
+                this._Item.ChangeDefinition(value.PartitionName, value.Definition);
+                this.Refresh();
+            }
+        }
+        #endregion
+
         #region Properties
         public GameInfo.ItemDefinition Definition
         {

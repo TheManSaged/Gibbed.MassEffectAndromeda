@@ -30,7 +30,8 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
 {
     internal class AppWindowManager : WindowManager
     {
-        private const string _WindowTitle = "Gibbed's Mass Effect: Andromeda Save Editor";
+        // MODIFIED (zlib license clause 2): this is an altered build, not Gibbed's original.
+        private const string _WindowTitle = "Mass Effect: Andromeda Save Editor - MODIFIED build (PS4 support) based on Gibbed's editor";
         private const double _WindowWidth = 800.0 + 95.0;
         private const double _WindowHeight = 560.0;
         private const string _WindowIconPath = "pack://application:,,,/Resources/app.png";

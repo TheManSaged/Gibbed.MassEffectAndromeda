@@ -46,8 +46,45 @@
                 <PropertyGroupDescription PropertyName="DisplayGroup" />
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
     <DockPanel LastChildFill="True">
+        <!-- MODIFIED: Add item (not part of Gibbed's original) -->
+        <Grid DockPanel.Dock="Top"
+              Margin="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Label Grid.Column="0"
+                   VerticalAlignment="Center"
+                   Content="Add item:" />
+            <TextBox Grid.Column="1"
+                     Margin="3"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Type words to filter the list, e.g. 'disciple' or 'element zero'"
+                     Text="{Binding Path=AddItemFilter, UpdateSourceTrigger=PropertyChanged}" />
+            <ComboBox Grid.Column="2"
+                      Margin="3"
+                      ItemsSource="{Binding Path=FilteredAddableItems}"
+                      SelectedItem="{Binding Path=SelectedAddableItem}"
+                      VirtualizingStackPanel.IsVirtualizing="True"
+                      ToolTip="Plot items are not offered, except the Remnant decryption key.">
+                <ComboBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ComboBox.ItemsPanel>
+            </ComboBox>
+            <Button Grid.Column="3"
+                    Margin="3"
+                    Padding="10,2"
+                    Content="Add"
+                    IsEnabled="{Binding Path=CanAddItem}"
+                    cal:Message.Attach="AddItem" />
+        </Grid>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.40*" />
@@ -123,11 +160,30 @@
             <GridSplitter Grid.Column="1"
                           Width="4"
                           ResizeBehavior="PreviousAndNext" />
-            <ScrollViewer Grid.Column="2"
-                          HorizontalScrollBarVisibility="Disabled"
-                          VerticalScrollBarVisibility="Auto">
-                <ContentControl x:Name="SelectedItem" />
-            </ScrollViewer>
+            <DockPanel Grid.Column="2"
+                       LastChildFill="True">
+                <!-- MODIFIED: Change rank (not part of Gibbed's original) -->
+                <Grid DockPanel.Dock="Top"
+                      Margin="3"
+                      Visibility="{Binding Path=SelectedItem.HasRanks, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.50*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0"
+                           HorizontalContentAlignment="Right"
+                           Content="Rank:" />
+                    <ComboBox Grid.Column="1"
+                              Margin="3"
+                              ToolTip="Changes the weapon/armor to another rank. Mods, augmentations and the item itself are kept."
+                              ItemsSource="{Binding Path=SelectedItem.RankOptions}"
+                              SelectedItem="{Binding Path=SelectedItem.SelectedRank}" />
+                </Grid>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ContentControl x:Name="SelectedItem" />
+                </ScrollViewer>
+            </DockPanel>
         </Grid>
     </DockPanel>
 </UserControl>

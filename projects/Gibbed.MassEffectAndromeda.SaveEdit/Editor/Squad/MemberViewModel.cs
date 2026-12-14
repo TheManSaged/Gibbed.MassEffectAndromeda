@@ -76,6 +76,50 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Squad
                 this.NotifyOfPropertyChange(() => this.Data);
             }
         }
+
+        // MODIFIED: the game reads level and unspent skill points from the member's
+        // ProgressionComponent, not from the snapshot (which is only a display cache).
+        public bool HasProgression
+        {
+            get { return this._Data != null && this._Data.Progression != null; }
+        }
+
+        public int Level
+        {
+            get { return this.HasProgression == true ? this._Data.Progression.Level : 0; }
+            set
+            {
+                if (this.HasProgression == false)
+                {
+                    return;
+                }
+                this._Data.Progression.Level = value;
+                if (this._Snapshot != null)
+                {
+                    this._Snapshot.Level = value;
+                }
+                this.NotifyOfPropertyChange(() => this.Level);
+            }
+        }
+
+        public int SkillPoints
+        {
+            get { return this.HasProgression == true ? (int)this._Data.Progression.Unknown2 : 0; }
+            set
+            {
+                if (this.HasProgression == false || value < 0)
+                {
+                    return;
+                }
+                this._Data.Progression.Unknown2 = (uint)value;
+                this._Data.Progression.Unknown3 = (uint)value;
+                if (this._Snapshot != null)
+                {
+                    this._Snapshot.SkillPointCount = value;
+                }
+                this.NotifyOfPropertyChange(() => this.SkillPoints);
+            }
+        }
         #endregion
 
         public void ImportData(PartyMemberSnapshot snapshot, PartyMember data)

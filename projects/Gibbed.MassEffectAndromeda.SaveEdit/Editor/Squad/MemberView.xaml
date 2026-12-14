@@ -67,7 +67,9 @@
                                    Margin="3">
                             <xctk:IntegerUpDown HorizontalAlignment="Stretch"
                                                 Minimum="1"
-                                                Value="{Binding Path=Snapshot.Level, UpdateSourceTrigger=PropertyChanged}" />
+                                                IsEnabled="{Binding Path=HasProgression}"
+                                                ToolTip="Real level (ProgressionComponent). Also updates the snapshot."
+                                                Value="{Binding Path=Level, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <Label Grid.Row="2"
                                Grid.Column="0"
@@ -76,7 +78,10 @@
                         <xctk:IntegerUpDown Grid.Row="2"
                                             Grid.Column="1"
                                             Margin="3"
-                                            Value="{Binding Path=Snapshot.SkillPointCount, UpdateSourceTrigger=PropertyChanged}" />
+                                            Minimum="0"
+                                            IsEnabled="{Binding Path=HasProgression}"
+                                            ToolTip="Real unspent skill points (ProgressionComponent). Also updates the snapshot."
+                                            Value="{Binding Path=SkillPoints, UpdateSourceTrigger=PropertyChanged}" />
                         <Label Grid.Row="3"
                                Grid.Column="0"
                                HorizontalContentAlignment="Right"
