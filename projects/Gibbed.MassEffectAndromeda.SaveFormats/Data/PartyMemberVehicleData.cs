@@ -58,6 +58,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
         public PartyMemberVehicleHealthData[] Healths
         {
             get { return this._Healths; }
+            private set { FixedArray.Fill(this._Healths, value); } // MODIFIED: for raw saves (.json)
         }
         #endregion
 
