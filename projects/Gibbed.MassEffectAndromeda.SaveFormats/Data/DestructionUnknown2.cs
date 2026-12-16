@@ -46,6 +46,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
         public byte[] Unknown1
         {
             get { return this._Unknown1; }
+            private set { FixedArray.Fill(this._Unknown1, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("unknown2")]

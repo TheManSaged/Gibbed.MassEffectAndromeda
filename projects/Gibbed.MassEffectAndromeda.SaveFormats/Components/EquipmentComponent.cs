@@ -69,12 +69,14 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
         public uint[] PowerIds
         {
             get { return this._PowerIds; }
+            private set { FixedArray.Fill(this._PowerIds, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("ranged_weapon_ids")]
         public uint[] RangedWeaponIds
         {
             get { return this._RangedWeaponIds; }
+            private set { FixedArray.Fill(this._RangedWeaponIds, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("melee_weapon_id")]
@@ -88,18 +90,21 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
         public uint[] GearIds
         {
             get { return this._GearIds; }
+            private set { FixedArray.Fill(this._GearIds, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("space_tool_ids")]
         public uint[] SpaceToolIds
         {
             get { return this._SpaceToolIds; }
+            private set { FixedArray.Fill(this._SpaceToolIds, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("consumable_ids")]
         public uint[] ConsumableIds
         {
             get { return this._ConsumableIds; }
+            private set { FixedArray.Fill(this._ConsumableIds, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("casual_outfit_id")]

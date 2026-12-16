@@ -203,7 +203,8 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                 yield break;
             }
 
-            foreach (var result in this.OpenChecked(fileName, filterIndex == 2))
+            // MODIFIED: a .json is a raw save, whatever file type is chosen in the dialog.
+            foreach (var result in this.OpenChecked(fileName, filterIndex == 2 || IsRawName(fileName)))
             {
                 yield return result;
             }
@@ -247,11 +248,15 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                 yield break;
             }
 
-            var isRaw = string.Equals(Path.GetExtension(fileName), ".json", StringComparison.OrdinalIgnoreCase);
-            foreach (var result in this.OpenChecked(fileName, isRaw))
+            foreach (var result in this.OpenChecked(fileName, IsRawName(fileName)))
             {
                 yield return result;
             }
+        }
+
+        private static bool IsRawName(string fileName)
+        {
+            return string.Equals(Path.GetExtension(fileName), ".json", StringComparison.OrdinalIgnoreCase);
         }
 
         private IEnumerable<IResult> OpenChecked(string fileName, bool isRaw)
@@ -728,6 +733,35 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             }
         }
 
+        /// <summary>A save that was written as .json. Anything else is refused before it replaces the open save.</summary>
+        private static SaveFormats.SaveFile ReadRaw(byte[] bytes)
+        {
+            const string hint = "this .json file isn't a save, or it is damaged. Faces are imported on the Customization tab.";
+            SaveFormats.SaveFile saveFile;
+            try
+            {
+                using (var input = new MemoryStream(bytes, false))
+                using (var textReader = new StreamReader(input))
+                using (var reader = new JsonTextReader(textReader))
+                {
+                    var serializer = new JsonSerializer();
+                    serializer.MissingMemberHandling = MissingMemberHandling.Error;
+                    serializer.TypeNameHandling = TypeNameHandling.Auto;
+                    saveFile = serializer.Deserialize<SaveFormats.SaveFile>(reader);
+                }
+            }
+            catch (JsonException e)
+            {
+                throw new SaveFormats.SaveFormatException(hint + "\n\n" + e.Message, e);
+            }
+            if (saveFile == null || saveFile.Data == null ||
+                saveFile.Data.Agents.Values.OfType<SaveFormats.Agents.PartyManagerAgent>().Any() == false)
+            {
+                throw new SaveFormats.SaveFormatException(hint);
+            }
+            return saveFile;
+        }
+
         /// <summary>Reads, checks and backs up a save, and loads it into the tabs.</summary>
         internal void OpenFile(string fileName, bool isRaw)
         {
@@ -744,15 +778,8 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             }
             else
             {
-                using (var input = new MemoryStream(bytes, false))
-                using (var textReader = new StreamReader(input))
-                using (var reader = new JsonTextReader(textReader))
-                {
-                    var serializer = new JsonSerializer();
-                    serializer.MissingMemberHandling = MissingMemberHandling.Error;
-                    serializer.TypeNameHandling = TypeNameHandling.Auto;
-                    saveFile = serializer.Deserialize<SaveFormats.SaveFile>(reader);
-                }
+                saveFile = ReadRaw(bytes);
+                this.SaveLoad.SetFilterIndex(2);
             }
 
             // Before anything touches the save: is it written back exactly as the game wrote it?

@@ -91,6 +91,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
         public uint[] Unknown4
         {
             get { return this._Unknown4; }
+            private set { FixedArray.Fill(this._Unknown4, value); } // MODIFIED: for raw saves (.json)
         }
 
         [JsonProperty("unknown5")]

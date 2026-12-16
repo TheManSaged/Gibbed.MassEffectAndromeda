@@ -137,6 +137,7 @@
     <Compile Include="Entities\Entity.cs" />
     <Compile Include="Entities\EntityAttribute.cs" />
     <Compile Include="BackupStore.cs" />
+    <Compile Include="FixedArray.cs" />
     <Compile Include="CustomizationFile.cs" />
     <Compile Include="CustomizationJson.cs" />
     <Compile Include="ProfileOptionsFile.cs" />
