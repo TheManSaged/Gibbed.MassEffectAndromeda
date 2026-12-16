@@ -99,6 +99,10 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             {
                 base.OnStartup(sender, e);
                 //GameInfo.InfoManager.Touch();
+                if (Editing.AppSettings.Load().IsDark == true) // MODIFIED
+                {
+                    Editing.Theme.Apply(true);
+                }
                 this.DisplayRootViewFor<ShellViewModel>();
             }
             catch (Exception ex)

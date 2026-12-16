@@ -28,11 +28,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:cal="http://www.caliburnproject.org"
              xmlns:cm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
              mc:Ignorable="d"
              d:DesignHeight="300"
              d:DesignWidth="300">
     <UserControl.Resources>
         <CollectionViewSource x:Key="ItemCollectionViewSource"
+                              Filter="OnFilter"
                               Source="{Binding Path=Items}">
             <CollectionViewSource.SortDescriptions>
                 <cm:SortDescription PropertyName="DisplayGroupOrder"
@@ -48,43 +51,24 @@
         </CollectionViewSource>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
+    <!-- MODIFIED: two pages, with search and categories. The original only had the list and the details. -->
+    <TabControl TabStripPlacement="Top" SelectedIndex="{Binding Path=SelectedPage}">
+    <TabItem Header="Your items">
     <DockPanel LastChildFill="True">
-        <!-- MODIFIED: Add item (not part of Gibbed's original) -->
-        <Grid DockPanel.Dock="Top"
-              Margin="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="160" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Label Grid.Column="0"
-                   VerticalAlignment="Center"
-                   Content="Add item:" />
-            <TextBox Grid.Column="1"
-                     Margin="3"
-                     VerticalContentAlignment="Center"
-                     ToolTip="Type words to filter the list, e.g. 'disciple' or 'element zero'"
-                     Text="{Binding Path=AddItemFilter, UpdateSourceTrigger=PropertyChanged}" />
-            <ComboBox Grid.Column="2"
+        <DockPanel DockPanel.Dock="Top">
+            <Label DockPanel.Dock="Left" VerticalAlignment="Center" Content="Search your items:" />
+            <ComboBox AutomationProperties.Name="Category" DockPanel.Dock="Right"
                       Margin="3"
-                      ItemsSource="{Binding Path=FilteredAddableItems}"
-                      SelectedItem="{Binding Path=SelectedAddableItem}"
-                      VirtualizingStackPanel.IsVirtualizing="True"
-                      ToolTip="Plot items are not offered, except the Remnant decryption key.">
-                <ComboBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <VirtualizingStackPanel />
-                    </ItemsPanelTemplate>
-                </ComboBox.ItemsPanel>
-            </ComboBox>
-            <Button Grid.Column="3"
-                    Margin="3"
-                    Padding="10,2"
-                    Content="Add"
-                    IsEnabled="{Binding Path=CanAddItem}"
-                    cal:Message.Attach="AddItem" />
-        </Grid>
+                      Width="150"
+                      ItemsSource="{Binding Path=Categories}"
+                      SelectedItem="{Binding Path=SelectedCategory}"
+                      DisplayMemberPath="Text" />
+            <TextBox AutomationProperties.Name="Search" Margin="3"
+                     Tag="Search"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Type words from the name or type, e.g. 'disciple' or 'research legs'"
+                     Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+        </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.40*" />
@@ -128,6 +112,10 @@
                 <ListView.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
+                            <Border Width="32" Height="24" Margin="0,0,6,0" CornerRadius="3" Background="#2B2D30"
+                                    Visibility="{Binding Source={x:Static editing:ItemIcons.Instance}, Path=Visibility, Mode=OneWay}">
+                                <Image Stretch="Uniform" Source="{Binding Path=Icon, Mode=OneWay}" />
+                            </Border>
                             <TextBlock Text="{Binding Path=DisplayName}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -171,19 +159,35 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Label Grid.Column="0"
-                           HorizontalContentAlignment="Right"
-                           Content="Rank:" />
-                    <ComboBox Grid.Column="1"
+                           HorizontalContentAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Rank:" />
+                            <se:RiskMark Info="{Binding Path=RankRisk, Mode=OneWay}" />
+                        </StackPanel>
+                    </Label>
+                    <ComboBox AutomationProperties.Name="Rank" Grid.Column="1"
                               Margin="3"
                               ToolTip="Changes the weapon/armor to another rank. Mods, augmentations and the item itself are kept."
                               ItemsSource="{Binding Path=SelectedItem.RankOptions}"
                               SelectedItem="{Binding Path=SelectedItem.SelectedRank}" />
                 </Grid>
+                <TextBlock DockPanel.Dock="Top" Margin="8" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}"
+                           Visibility="{Binding Path=ShowProtectedNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                           Text="Plot items, research, powers and skills are protected, because they are tied to the story and to your skill points. Turn on Advanced at the top to change them." />
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">
-                    <ContentControl x:Name="SelectedItem" />
+                    <ContentControl x:Name="SelectedItem"
+                                    IsEnabled="{Binding Path=CanEditSelectedItem, Mode=OneWay}" />
                 </ScrollViewer>
             </DockPanel>
         </Grid>
     </DockPanel>
+    </TabItem>
+    <TabItem Header="Add items">
+        <ContentControl cal:View.Model="{Binding Path=AddItems}"
+                        IsTabStop="False"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" />
+    </TabItem>
+    </TabControl>
 </UserControl>

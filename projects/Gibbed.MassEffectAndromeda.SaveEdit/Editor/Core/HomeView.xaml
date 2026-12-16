@@ -1,0 +1,151 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<UserControl x:Class="Gibbed.MassEffectAndromeda.SaveEdit.Core.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:cal="http://www.caliburnproject.org"
+             mc:Ignorable="d"
+             d:DesignHeight="450"
+             d:DesignWidth="880">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="StepNumber" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Accent}" />
+        </Style>
+        <Style x:Key="StepText" TargetType="{x:Type TextBlock}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <DockPanel Grid.Column="0">
+            <Border DockPanel.Dock="Top" Height="110" BorderBrush="{DynamicResource Theme.Accent}" BorderThickness="2" CornerRadius="6" Background="{DynamicResource Theme.AccentPanel}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Center" FontSize="15" Text="Drop a save file here" />
+                    <TextBlock HorizontalAlignment="Center" Margin="0,2,0,8" Foreground="{DynamicResource Theme.Muted}"
+                               Text="PC (Career...) or PS4 (DATA). It works anywhere in this window." />
+                    <Button HorizontalAlignment="Center" Content="Open a save..."
+                            cal:Message.Attach="[Event Click] = [Action Open]" />
+                </StackPanel>
+            </Border>
+            <DockPanel DockPanel.Dock="Top" Margin="0,12,0,4">
+                <Button DockPanel.Dock="Right" Content="Clear list"
+                        IsEnabled="{Binding Path=HasRecent, Mode=OneWay}"
+                        ToolTip="Only clears this list. The files stay where they are."
+                        cal:Message.Attach="[Event Click] = [Action ClearRecent]" />
+                <TextBlock VerticalAlignment="Center" FontSize="15" FontWeight="Bold" Text="Recent files" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource Theme.Muted}" Text="Files you open or save show up here."
+                       Visibility="{Binding Path=HasNoRecent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Path=Recent}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,2">
+                                <Button DockPanel.Dock="Right" Margin="3,0,0,0" Content="&#x2715;"
+                                        ToolTip="Remove from this list. The file stays where it is."
+                                        cal:Message.Attach="[Event Click] = [Action RemoveRecent($dataContext)]" />
+                                <Button HorizontalContentAlignment="Left"
+                                        IsEnabled="{Binding Path=CanOpen, Mode=OneWay}"
+                                        ToolTip="{Binding Path=Path, Mode=OneWay}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        cal:Message.Attach="[Event Click] = [Action OpenRecent($dataContext)]">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Margin="0,0,6,1" Padding="5,0" CornerRadius="3" Background="{Binding Path=PlatformColor, Mode=OneWay}">
+                                                <TextBlock Foreground="White" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Path=Platform, Mode=OneWay}" />
+                                            </Border>
+                                            <TextBlock FontWeight="Bold" Text="{Binding Path=Name, Mode=OneWay}" />
+                                        </StackPanel>
+                                        <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Path=Description, Mode=OneWay}" />
+                                        <TextBlock TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Theme.Muted}" Text="{Binding Path=Folder, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Button>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock FontSize="15" FontWeight="Bold" Text="Edit a PS4 save in 5 steps" />
+                <TextBlock Margin="0,2,0,8" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=StepText, Mode=OneWay}" />
+                <DockPanel Margin="0,4">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource StepNumber}" Text="1" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StepText}"
+                                   Text="Back up your save. Then open it in Save Wizard's Advanced Mode and export the DATA file." />
+                        <Button HorizontalAlignment="Left" Margin="0,4" Content="Copy folder path"
+                                IsEnabled="{Binding Path=HasFolder, Mode=OneWay}"
+                                ToolTip="{Binding Path=Folder, Mode=OneWay}"
+                                ToolTipService.ShowOnDisabled="True"
+                                cal:Message.Attach="[Event Click] = [Action CopyFolder]" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,4">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource StepNumber}" Text="2" />
+                    <TextBlock Style="{StaticResource StepText}" Text="Drop the exported file on this window, or click Open." />
+                </DockPanel>
+                <DockPanel Margin="0,4">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource StepNumber}" Text="3" />
+                    <TextBlock Style="{StaticResource StepText}" Text="Make your changes in the other tabs. Green is low risk, red is high." />
+                </DockPanel>
+                <DockPanel Margin="0,4">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource StepNumber}" Text="4" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StepText}"
+                                   Text="Save, check the list of changes, and save to a new file with the type &quot;PS4 Save Wizard DATA&quot;. Keep your export." />
+                        <Button HorizontalAlignment="Left" Margin="0,4" Content="Review and save..."
+                                IsEnabled="{Binding Path=CanSave, Mode=OneWay}"
+                                cal:Message.Attach="[Event Click] = [Action Save]" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,4">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource StepNumber}" Text="5" />
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource StepText}"
+                                   Text="Rename the new file to DATA if needed, import it into the same save in Save Wizard's Advanced Mode, copy the save to your PS4, and check it in the game before you play on." />
+                        <Button HorizontalAlignment="Left" Margin="0,4" Content="Copy path of the new file"
+                                IsEnabled="{Binding Path=HasSavedPath, Mode=OneWay}"
+                                ToolTip="{Binding Path=SavedPath, Mode=OneWay}"
+                                cal:Message.Attach="[Event Click] = [Action CopySavedPath]" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Margin="26,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=CopyStatus, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -83,9 +83,9 @@ namespace Gibbed.MassEffectAndromeda.DumpPlotFlags
                 return;
             }
 
-            if (extras.Count < 1 || extras.Count > 2 || showHelp == true)
+            if (extras.Count != 2 || showHelp == true)
             {
-                Console.WriteLine("Usage: {0} [OPTIONS]+ game_dir [output_dir]", GetExecutableName());
+                Console.WriteLine("Usage: {0} [OPTIONS]+ game_dir output_json", GetExecutableName());
                 Console.WriteLine();
                 Console.WriteLine("Options:");
                 options.WriteOptionDescriptions(Console.Out);
@@ -95,7 +95,17 @@ namespace Gibbed.MassEffectAndromeda.DumpPlotFlags
             LogHelper.SetConfiguration(NLog.LogLevel.FromOrdinal(logLevelOrdinal));
 
             var dataBasePath = extras[0];
-            var outputPath = extras.Count > 1 ? extras[1] : Path.Combine(dataBasePath, "plot_flags.json");
+
+            // MODIFIED: the output file is required and can't be inside the game folder.
+            // The original defaulted to writing plot_flags.json into the game folder.
+            string outputError;
+            var outputPath = OutputPathGuard.Check(dataBasePath, extras[1], out outputError);
+            if (outputPath == null)
+            {
+                Console.WriteLine("{0}: refusing to run: {1}", GetExecutableName(), outputError);
+                Environment.ExitCode = 1;
+                return;
+            }
 
             var dataManager = DataManager.Initialize(dataBasePath, noPatch);
             if (dataManager == null)

@@ -206,7 +206,10 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.CustomizedParameters
             }
             
             writer.WriteUInt8(this._Unknown4);
-            writer.WriteUInt32(this._HeadTextureId);
+            if (version >= 4) // MODIFIED: older layouts don't have it
+            {
+                writer.WriteUInt32(this._HeadTextureId);
+            }
 
             writer.WriteUInt32((uint)this._Unknown5.Count);
             foreach (var value in this._Unknown5)

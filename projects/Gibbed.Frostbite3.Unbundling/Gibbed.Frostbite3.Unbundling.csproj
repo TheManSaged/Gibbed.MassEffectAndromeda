@@ -64,6 +64,7 @@
     <Compile Include="Discovery.cs" />
     <Compile Include="Helpers.cs" />
     <Compile Include="DataSource.cs" />
+    <Compile Include="OutputPathGuard.cs" />
     <Compile Include="PatchHelper.cs" />
     <Compile Include="PatchType.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

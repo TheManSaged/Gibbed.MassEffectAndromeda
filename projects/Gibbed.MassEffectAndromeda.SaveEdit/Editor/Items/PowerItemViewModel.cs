@@ -52,7 +52,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
             get { return this._Item.Unknown6; }
             set
             {
-                this._Item.Unknown5 = value;
+                this._Item.Unknown6 = value; // MODIFIED: bug fix, the original changed Unknown5 here
                 this.NotifyOfPropertyChange(() => this.Unknown6);
             }
         }

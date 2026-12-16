@@ -27,6 +27,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
              mc:Ignorable="d"
              d:DesignHeight="300"
              d:DesignWidth="300">
@@ -43,53 +45,29 @@
             <ColumnDefinition Width="0.50*" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Label Grid.Row="0"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Quantity:" />
-        <xctk:IntegerUpDown Grid.Row="0"
+        <Label Grid.Row="0" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Quantity:" /><se:RiskMark Info="{Binding Path=QuantityRisk, Mode=OneWay}" /></StackPanel></Label>
+        <xctk:IntegerUpDown AutomationProperties.Name="Quantity" ToolTip="{Binding Path=QuantityRisk.Text, Mode=OneWay}" Grid.Row="0"
                             Grid.Column="1"
                             Value="{Binding Path=Quantity, UpdateSourceTrigger=PropertyChanged}"
                             Minimum="0"
                             Maximum="2147483647" />
-        <Label Grid.Row="0"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Quantity:" />
-        <xctk:IntegerUpDown Grid.Row="0"
-                            Grid.Column="1"
-                            Value="{Binding Path=Quantity, UpdateSourceTrigger=PropertyChanged}"
-                            Minimum="0"
-                            Maximum="2147483647" />
-        <Label Grid.Row="1"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Is New:" />
-        <CheckBox Grid.Row="1"
+        <Label Grid.Row="1" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Is New:" /><se:RiskMark Info="{Binding Path=IsNewRisk, Mode=OneWay}" /></StackPanel></Label>
+        <CheckBox AutomationProperties.Name="Is new" ToolTip="{Binding Path=IsNewRisk.Text, Mode=OneWay}" Grid.Row="1"
                   Grid.Column="1"
                   IsChecked="{Binding Path=IsNew, UpdateSourceTrigger=PropertyChanged}"
                   VerticalContentAlignment="Center" />
-        <Label Grid.Row="2"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Rarity:" />
-        <xctk:IntegerUpDown Grid.Row="2"
+        <Label Grid.Row="2" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Rarity:" /><se:RiskMark Info="{Binding Path=RarityRisk, Mode=OneWay}" /></StackPanel></Label>
+        <xctk:IntegerUpDown AutomationProperties.Name="Rarity" ToolTip="{Binding Path=RarityRisk.Text, Mode=OneWay}" Grid.Row="2"
                             Grid.Column="1"
                             Value="{Binding Path=Rarity, UpdateSourceTrigger=PropertyChanged}" />
-        <Label Grid.Row="3"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Unknown 4:" />
-        <CheckBox Grid.Row="3"
+        <Label Grid.Row="3" Grid.Column="0" HorizontalContentAlignment="Right" Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}"><StackPanel Orientation="Horizontal"><TextBlock Text="Unknown 4:" /><se:RiskMark Info="{Binding Path=UnknownRisk, Mode=OneWay}" /></StackPanel></Label>
+        <CheckBox AutomationProperties.Name="Unknown 4" ToolTip="{Binding Path=UnknownRisk.Text, Mode=OneWay}" Grid.Row="3"
                   Grid.Column="1"
-                  IsChecked="{Binding Path=Unknown4, UpdateSourceTrigger=PropertyChanged}"
+                  Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}" IsChecked="{Binding Path=Unknown4, UpdateSourceTrigger=PropertyChanged}"
                   VerticalContentAlignment="Center" />
-        <Label Grid.Row="4"
-               Grid.Column="0"
-               HorizontalContentAlignment="Right"
-               Content="Custom Name:" />
-        <TextBox Grid.Row="4"
+        <Label Grid.Row="4" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Custom Name:" /><se:RiskMark Info="{Binding Path=CustomNameRisk, Mode=OneWay}" /></StackPanel></Label>
+        <TextBox AutomationProperties.Name="Custom Name" ToolTip="{Binding Path=CustomNameRisk.Text, Mode=OneWay}" Grid.Row="4"
                  Grid.Column="1"
-                 Text="{Binding Path=CustomName}" />
+                 Text="{Binding Path=CustomName, UpdateSourceTrigger=PropertyChanged}" />
     </Grid>
 </UserControl>

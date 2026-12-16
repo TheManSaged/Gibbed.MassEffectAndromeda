@@ -20,8 +20,11 @@
  *    distribution.
  */
 
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
+using System.Linq;
 using Caliburn.Micro;
+using Gibbed.MassEffectAndromeda.SaveFormats;
 
 namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
 {
@@ -55,10 +58,90 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         }
         #endregion
 
+        // MODIFIED: this tab was "(todo)" in the original.
         #region Fields
+        // Entries with their own labelled row, so they aren't repeated under "Other fields".
+        private static readonly string[] _LabelledKeys =
+        {
+            "ProfileName", "LevelID", "PlayerLevel", "DateTime", "TotalPlaytime", "CompletionPercentage",
+        };
+
+        private List<SaveMetaEntry> _MetaEntries = new List<SaveMetaEntry>();
+        private List<SaveMetaEntry> _OtherFields = new List<SaveMetaEntry>();
+        private string _Platform;
+        private string _SaveName;
+        private Squad.MemberViewModel _Ryder;
+        private readonly DifficultyViewModel _Difficulty = new DifficultyViewModel();
         #endregion
 
         #region Properties
+        public string Platform
+        {
+            get { return this._Platform; }
+        }
+
+        public string SaveName
+        {
+            get { return this._SaveName; }
+        }
+
+        public string CharacterName
+        {
+            get { return this.GetMeta("ProfileName"); }
+        }
+
+        public string Location
+        {
+            get { return this.GetMeta("LevelID"); }
+        }
+
+        public string MetaLevel
+        {
+            get { return this.GetMeta("PlayerLevel"); }
+        }
+
+        public string Timestamp
+        {
+            get { return this.GetMeta("DateTime"); }
+        }
+
+        public string Playtime
+        {
+            get { return this.GetMeta("TotalPlaytime"); }
+        }
+
+        public string Completion
+        {
+            get { return this.GetMeta("CompletionPercentage"); }
+        }
+
+        /// <summary>Remaining numeric and true/false metadata entries.</summary>
+        public List<SaveMetaEntry> OtherFields
+        {
+            get { return this._OtherFields; }
+        }
+
+        /// <summary>Every metadata entry, in file order.</summary>
+        public List<SaveMetaEntry> MetaEntries
+        {
+            get { return this._MetaEntries; }
+        }
+
+        public string RawMetadataHeader
+        {
+            get { return string.Format("Raw metadata ({0} entries)", this._MetaEntries.Count); }
+        }
+
+        /// <summary>The same object the Squad tab edits, so both tabs always agree.</summary>
+        public Squad.MemberViewModel Ryder
+        {
+            get { return this._Ryder; }
+        }
+
+        public DifficultyViewModel Difficulty
+        {
+            get { return this._Difficulty; }
+        }
         #endregion
 
         [ImportingConstructor]
@@ -66,12 +149,30 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         {
         }
 
-        public void ImportData(SaveFormats.SaveData saveData)
+        private string GetMeta(string name)
         {
+            var entry = this._MetaEntries.FirstOrDefault(e => e.Name == name);
+            return entry == null ? "(not in this save)" : entry.DisplayValue;
         }
 
-        public void ExportData(SaveFormats.SaveData saveData)
+        // Must run after SquadViewModel.ImportData.
+        public void ImportData(SaveFile saveFile, string savePath)
         {
+            this._MetaEntries = SaveMetaEntry.GetEntries(saveFile.MetaHeader);
+            this._OtherFields = this._MetaEntries
+                                    .Where(e => _LabelledKeys.Contains(e.Name) == false)
+                                    .Where(e => e.IsNumeric == true || e.Value == "true" || e.Value == "false")
+                                    .ToList();
+            this._Platform = saveFile.IsPs4 == true ? "PS4" : "PC";
+
+            // The metadata has no save name, so this comes from the save data.
+            this._SaveName = string.IsNullOrEmpty(saveFile.Data.SaveName) == true
+                                 ? saveFile.Data.SaveFileName
+                                 : string.Format("{0} ({1})", saveFile.Data.SaveName, saveFile.Data.SaveFileName);
+
+            this._Ryder = this.Shell.Squad.Members.FirstOrDefault(m => m.IsRyder);
+            this._Difficulty.ImportData(saveFile, savePath);
+            this.Refresh();
         }
     }
 }

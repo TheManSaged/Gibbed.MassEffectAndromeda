@@ -27,6 +27,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:cal="http://www.caliburnproject.org"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
              mc:Ignorable="d"
              d:DesignHeight="300"
              d:DesignWidth="300">
@@ -57,64 +60,63 @@
                             <ColumnDefinition Width="0.50*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Label Grid.Row="1"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Level:" />
+                        <Label Grid.Row="1" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Level:" /><se:RiskMark Info="{Binding Path=LevelRisk, Mode=OneWay}" /></StackPanel></Label>
                         <DockPanel LastChildFill="True"
                                    Grid.Row="1"
                                    Grid.Column="1"
                                    Margin="3">
-                            <xctk:IntegerUpDown HorizontalAlignment="Stretch"
+                            <xctk:IntegerUpDown AutomationProperties.Name="Level" HorizontalAlignment="Stretch"
                                                 Minimum="1"
                                                 IsEnabled="{Binding Path=HasProgression}"
-                                                ToolTip="Real level (ProgressionComponent). Also updates the snapshot."
+                                                ToolTip="The level as the game shows it. The save stores it one lower."
                                                 Value="{Binding Path=Level, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
-                        <Label Grid.Row="2"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Skill Points:" />
-                        <xctk:IntegerUpDown Grid.Row="2"
+                        <Label Grid.Row="2" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Skill Points:" /><se:RiskMark Info="{Binding Path=SkillPointsRisk, Mode=OneWay}" /></StackPanel></Label>
+                        <xctk:IntegerUpDown AutomationProperties.Name="Skill Points" Grid.Row="2"
                                             Grid.Column="1"
                                             Margin="3"
                                             Minimum="0"
                                             IsEnabled="{Binding Path=HasProgression}"
                                             ToolTip="Real unspent skill points (ProgressionComponent). Also updates the snapshot."
                                             Value="{Binding Path=SkillPoints, UpdateSourceTrigger=PropertyChanged}" />
-                        <Label Grid.Row="3"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Lowest Purchasable Skill Cost:" />
-                        <xctk:IntegerUpDown Grid.Row="3"
+                        <Label Grid.Row="3" Grid.Column="0" HorizontalContentAlignment="Right" Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}"><StackPanel Orientation="Horizontal"><TextBlock Text="Lowest Purchasable Skill Cost:" /><se:RiskMark Info="{Binding Path=UnknownRisk, Mode=OneWay}" /></StackPanel></Label>
+                        <xctk:IntegerUpDown AutomationProperties.Name="Lowest Purchasable Skill Cost" ToolTip="{Binding Path=UnknownRisk.Text, Mode=OneWay}" Grid.Row="3"
                                             Grid.Column="1"
                                             Margin="3"
-                                            Value="{Binding Path=Snapshot.LowestPurchasableSkillCost, UpdateSourceTrigger=PropertyChanged}" />
-                        <Label Grid.Row="4"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Skill Point Per Level:" />
-                        <xctk:IntegerUpDown Grid.Row="4"
+                                            Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}" Value="{Binding Path=Snapshot.LowestPurchasableSkillCost, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Grid.Row="4" Grid.Column="0" HorizontalContentAlignment="Right" Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}"><StackPanel Orientation="Horizontal"><TextBlock Text="Skill Point Per Level:" /><se:RiskMark Info="{Binding Path=UnknownRisk, Mode=OneWay}" /></StackPanel></Label>
+                        <xctk:IntegerUpDown AutomationProperties.Name="Skill Point Per Level" ToolTip="{Binding Path=UnknownRisk.Text, Mode=OneWay}" Grid.Row="4"
                                             Grid.Column="1"
                                             Margin="3"
-                                            Value="{Binding Path=Snapshot.SkillPointPerLevel, UpdateSourceTrigger=PropertyChanged}" />
-                        <Label Grid.Row="5"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Maximum Health:" />
-                        <xctk:IntegerUpDown Grid.Row="5"
+                                            Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}" Value="{Binding Path=Snapshot.SkillPointPerLevel, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Grid.Row="5" Grid.Column="0" HorizontalContentAlignment="Right" Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}"><StackPanel Orientation="Horizontal"><TextBlock Text="Maximum Health:" /><se:RiskMark Info="{Binding Path=UnknownRisk, Mode=OneWay}" /></StackPanel></Label>
+                        <xctk:IntegerUpDown AutomationProperties.Name="Maximum Health" ToolTip="{Binding Path=UnknownRisk.Text, Mode=OneWay}" Grid.Row="5"
                                             Grid.Column="1"
                                             Margin="3"
-                                            Value="{Binding Path=Snapshot.MaximumHealth, UpdateSourceTrigger=PropertyChanged}" />
-                        <Label Grid.Row="6"
-                               Grid.Column="0"
-                               HorizontalContentAlignment="Right"
-                               Content="Maximum Shields:" />
-                        <xctk:IntegerUpDown Grid.Row="6"
+                                            Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}" Value="{Binding Path=Snapshot.MaximumHealth, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Grid.Row="6" Grid.Column="0" HorizontalContentAlignment="Right" Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}"><StackPanel Orientation="Horizontal"><TextBlock Text="Maximum Shields:" /><se:RiskMark Info="{Binding Path=UnknownRisk, Mode=OneWay}" /></StackPanel></Label>
+                        <xctk:IntegerUpDown AutomationProperties.Name="Maximum Shields" ToolTip="{Binding Path=UnknownRisk.Text, Mode=OneWay}" Grid.Row="6"
                                             Grid.Column="1"
                                             Margin="3"
-                                            Value="{Binding Path=Snapshot.MaximumShields, UpdateSourceTrigger=PropertyChanged}" />
+                                            Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=Visibility, Mode=OneWay}" Value="{Binding Path=Snapshot.MaximumShields, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
+                    <StackPanel Margin="8,6" IsEnabled="{Binding Path=HasProgression, Mode=OneWay}">
+                        <WrapPanel>
+                            <Button Margin="0,0,8,4" Content="Raise to level 50"
+                                    IsEnabled="{Binding Path=CanRaiseToLevel, Mode=OneWay}"
+                                    ToolTip="{Binding Path=LevelRisk.Text, Mode=OneWay}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    cal:Message.Attach="[Event Click] = [Action RaiseToLevel]" />
+                            <Button Margin="0,0,8,4" Content="Raise to 300 skill points"
+                                    IsEnabled="{Binding Path=CanRaiseSkillPoints, Mode=OneWay}"
+                                    ToolTip="{Binding Path=SkillPointsRisk.Text, Mode=OneWay}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    cal:Message.Attach="[Event Click] = [Action RaiseSkillPoints]" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Level 45 is enough for the level trophies. Researching rank X items needs level 80." />
+                    </StackPanel>                    <TextBlock Margin="8" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Muted}" Text="Four more values with an unknown effect are hidden. Turn on Advanced at the top to see them."
+                               Visibility="{Binding Source={x:Static editing:AdvancedMode.Instance}, Path=HiddenNoteVisibility, Mode=OneWay}" />
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

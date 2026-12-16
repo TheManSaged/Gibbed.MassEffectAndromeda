@@ -262,6 +262,9 @@ namespace Gibbed.MassEffectAndromeda.DumpPlotFlags
                     sb.Append(extra);
                 }
             }
+            // MODIFIED: bug fix. The original built this line but never stored it, so every
+            // plot action (what sets, clears or increments a flag) was missing from the output.
+            this.AddResult(ebxInfo, guid, sb.ToString());
         }
 
         public void AddConditionResult(EbxInfo ebxInfo, dynamic parent, dynamic data, params string[] typeParts)

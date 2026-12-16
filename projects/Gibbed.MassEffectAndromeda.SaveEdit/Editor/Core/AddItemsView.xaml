@@ -1,0 +1,167 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<UserControl x:Class="Gibbed.MassEffectAndromeda.SaveEdit.Core.AddItemsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:cal="http://www.caliburnproject.org"
+             xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
+             mc:Ignorable="d"
+             d:DesignHeight="450"
+             d:DesignWidth="880">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Wrapped" TargetType="{x:Type TextBlock}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="WrappedMuted" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Wrapped}">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
+        </Style>
+    </UserControl.Resources>
+    <DockPanel Margin="3">
+        <TextBlock DockPanel.Dock="Bottom" Margin="3,0,3,3" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Muted}"
+                   Text="Not listed on purpose: plot items (except the Remnant Decryption Key), research projects, powers and skills, multiplayer and unfinished items." />
+        <DockPanel DockPanel.Dock="Left" Width="170" Margin="0,0,6,0">
+            <StackPanel DockPanel.Dock="Bottom">
+                <TextBlock Margin="3,6,3,3" FontWeight="Bold" Text="Presets" />
+                <Button Margin="3,2" Content="Max all minerals"
+                        ToolTip="Raises every mineral to 1,000,000. Higher amounts stay as they are. Seen in real PC saves; not confirmed on PS4 yet."
+                        cal:Message.Attach="[Event Click] = [Action MaximizeMinerals]" />
+                <Button Margin="3,2" Content="Minerals, PS4-safe"
+                        ToolTip="Raises every mineral to 99,999. Higher amounts stay as they are."
+                        cal:Message.Attach="[Event Click] = [Action MaximizeMineralsPs4]" />
+                <Button Margin="3,2" Content="Heleus Defender kit"
+                        ToolTip="Adds the armor and helmet in their highest rank, if you don't have them. At that rank the game calls the set &quot;Heleus Icon&quot;. Armor can need a minimum level before you can equip it."
+                        cal:Message.Attach="[Event Click] = [Action AddHeleusDefenderKit]" />
+                <Button Margin="3,2" Content="25 decryption keys"
+                        ToolTip="Adds 25 Remnant Decryption Keys."
+                        cal:Message.Attach="[Event Click] = [Action AddDecryptionKeys]" />
+                <StackPanel Visibility="{Binding Path=Icons.ToolVisibility, Mode=OneWay}">
+                    <TextBlock Margin="3,8,3,3" FontWeight="Bold" Text="Item pictures" />
+                    <Button Margin="3,2" Content="Get from my game..."
+                            IsEnabled="{Binding Path=Icons.CanImport, Mode=OneWay}"
+                            ToolTip="Optional. Reads the item pictures from your own PC game and keeps small copies on this PC. The game folder is only read."
+                            cal:Message.Attach="[Event Click] = [Action ImportIcons]" />
+                    <TextBlock Margin="3" TextWrapping="Wrap" FontSize="11" Text="{Binding Path=Icons.Status, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Path=Categories}"
+                     SelectedItem="{Binding Path=SelectedCategory}"
+                     DisplayMemberPath="Text" />
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Top">
+            <Label DockPanel.Dock="Left" VerticalAlignment="Center" Content="Search all categories:" />
+            <TextBlock DockPanel.Dock="Right" Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=RowsText, Mode=OneWay}" />
+            <TextBox AutomationProperties.Name="Search" Margin="3" Tag="Search" VerticalContentAlignment="Center"
+                     ToolTip="Type words from the name, kind or category, e.g. 'shotgun disciple' or 'rare salvage'"
+                     Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+        </DockPanel>
+        <Border DockPanel.Dock="Bottom" Margin="0,3" Padding="3" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Margin="3" FontWeight="Bold" Content="Add to changes"
+                            IsEnabled="{Binding Path=CanAdd, Mode=OneWay}"
+                            cal:Message.Attach="[Event Click] = [Action Add]" />
+                    <se:RiskMark DockPanel.Dock="Right" Info="{Binding Path=Risk, Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal"
+                                    Visibility="{Binding Path=HasRanks, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                            <Label VerticalAlignment="Center" Content="Rank:" />
+                            <ComboBox AutomationProperties.Name="Rank" Margin="3" MinWidth="110" VerticalContentAlignment="Center"
+                                      ItemsSource="{Binding Path=Variants, Mode=OneWay}"
+                                      SelectedItem="{Binding Path=SelectedVariant}" />
+                        </StackPanel>
+                        <Label VerticalAlignment="Center" Content="{Binding Path=AmountLabel, Mode=OneWay}" />
+                        <xctk:IntegerUpDown AutomationProperties.Name="Amount" Margin="3" Width="100" Minimum="1"
+                                            Maximum="{Binding Path=MaximumAmount, Mode=OneWay}"
+                                            Value="{Binding Path=Amount, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=Preview, Mode=OneWay}" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}" Text="{Binding Path=Note, Mode=OneWay}">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=Status, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+        <DataGrid ItemsSource="{Binding Path=Rows}"
+                  SelectedItem="{Binding Path=SelectedRow}"
+                  SelectionMode="Single"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{DynamicResource Theme.Border}">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="" Width="Auto" Visibility="{Binding Source={x:Static editing:ItemIcons.Instance}, Path=Visibility, Mode=OneWay}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Width="36" Height="28" Margin="1" CornerRadius="3" Background="#2B2D30">
+                                <Image Stretch="Uniform" Source="{Binding Path=Icon, Mode=OneWay}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Name" Width="2*" Binding="{Binding Path=Group.Name, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
+                <DataGridTextColumn Header="Kind" Width="105" Binding="{Binding Path=Group.Kind, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
+                <DataGridTemplateColumn Header="Rank / rarity" Width="85" SortMemberPath="Group.Badge">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Badge" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,1" Padding="6,0" CornerRadius="3" Background="SlateGray">
+                                <TextBlock Foreground="White" Text="{Binding Path=Group.Badge, Mode=OneWay}" />
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="">
+                                    <Setter TargetName="Badge" Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="Rare">
+                                    <Setter TargetName="Badge" Property="Background" Value="RoyalBlue" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="Very rare">
+                                    <Setter TargetName="Badge" Property="Background" Value="DarkOrchid" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Yours" Width="115" Binding="{Binding Path=OwnedText, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
+                <DataGridTextColumn Header="Internal name" Width="1.4*" Binding="{Binding Path=Group.InternalName, Mode=OneWay}" ElementStyle="{StaticResource WrappedMuted}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

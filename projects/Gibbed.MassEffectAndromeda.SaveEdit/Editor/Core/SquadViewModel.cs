@@ -23,6 +23,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Globalization;
+using System.Linq;
 using Caliburn.Micro;
 using Gibbed.MassEffectAndromeda.SaveFormats;
 using Agents = Gibbed.MassEffectAndromeda.SaveFormats.Agents;
@@ -61,12 +62,24 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
 
         #region Fields
         private readonly ObservableCollection<Squad.MemberViewModel> _Members;
+        private Squad.MemberViewModel _SelectedMember;
         #endregion
 
         #region Properties
         public ObservableCollection<Squad.MemberViewModel> Members
         {
             get { return this._Members; }
+        }
+
+        // MODIFIED: the original showed an empty tab until a member was clicked.
+        public Squad.MemberViewModel SelectedMember
+        {
+            get { return this._SelectedMember; }
+            set
+            {
+                this._SelectedMember = value;
+                this.NotifyOfPropertyChange(() => this.SelectedMember);
+            }
         }
         #endregion
 
@@ -133,6 +146,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
                 viewModel.ImportData(snapshot, data);
                 this._Members.Add(viewModel);
             }
+            this.SelectedMember = this._Members.FirstOrDefault(m => m.IsRyder) ?? this._Members.FirstOrDefault();
         }
 
         public void ExportData(SaveData saveData)

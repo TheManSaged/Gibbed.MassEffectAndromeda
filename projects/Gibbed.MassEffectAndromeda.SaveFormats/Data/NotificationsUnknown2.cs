@@ -113,7 +113,21 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
 
         internal void Write(IBitWriter writer)
         {
-            throw new NotImplementedException();
+            // MODIFIED: missing in the original, so saves with a pending notification couldn't be written.
+            writer.PushFrameLength(24);
+            writer.WriteUInt32(this._Unknown1);
+            writer.WriteUInt32(this._Unknown2);
+            writer.PushFrameLength(24);
+            this._Unknown3.Write(writer);
+            writer.PopFrameLength();
+            writer.PushFrameLength(24);
+            this._Unknown4.Write(writer);
+            writer.PopFrameLength();
+            writer.WriteUInt32(this._Unknown5);
+            writer.WriteUInt32(this._Unknown6);
+            writer.WriteUInt32(this._Unknown7);
+            writer.PopFrameLength();
+
         }
     }
 }

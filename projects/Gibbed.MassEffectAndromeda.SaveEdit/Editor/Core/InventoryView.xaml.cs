@@ -20,6 +20,10 @@
  *    distribution.
  */
 
+using System;
+using System.Windows;
+using System.Windows.Data;
+
 namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
 {
     public partial class InventoryView
@@ -27,6 +31,37 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         public InventoryView()
         {
             this.InitializeComponent();
+            this.DataContextChanged += this.OnDataContextChanged;
+        }
+
+        // MODIFIED: search and categories.
+        private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            var oldViewModel = e.OldValue as InventoryViewModel;
+            if (oldViewModel != null)
+            {
+                oldViewModel.FilterChanged -= this.OnFilterChanged;
+            }
+            var newViewModel = e.NewValue as InventoryViewModel;
+            if (newViewModel != null)
+            {
+                newViewModel.FilterChanged += this.OnFilterChanged;
+            }
+        }
+
+        private void OnFilterChanged(object sender, EventArgs e)
+        {
+            var view = ((CollectionViewSource)this.Resources["ItemCollectionViewSource"]).View;
+            if (view != null)
+            {
+                view.Refresh();
+            }
+        }
+
+        private void OnFilter(object sender, FilterEventArgs e)
+        {
+            var viewModel = this.DataContext as InventoryViewModel;
+            e.Accepted = viewModel == null || viewModel.IsShown((Items.ItemViewModel)e.Item);
         }
     }
 }

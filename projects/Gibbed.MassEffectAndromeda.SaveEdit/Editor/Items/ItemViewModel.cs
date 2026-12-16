@@ -62,6 +62,44 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
         }
         #endregion
 
+        #region Risk (MODIFIED: not part of Gibbed's original)
+        /// <summary>From the user's own game, or null.</summary>
+        public System.Windows.Media.ImageSource Icon
+        {
+            get { return Editing.ItemIcons.Instance.Get(this._Item.PartitionName); }
+        }
+
+        public bool IsProtected
+        {
+            get { return Editing.RiskInfo.IsProtected(this._Item); }
+        }
+
+        public Editing.RiskInfo QuantityRisk
+        {
+            get { return Editing.RiskInfo.ForItemField(this._Item, "quantity"); }
+        }
+
+        public Editing.RiskInfo IsNewRisk
+        {
+            get { return Editing.RiskInfo.ForItemField(this._Item, "marked as new"); }
+        }
+
+        public Editing.RiskInfo RarityRisk
+        {
+            get { return Editing.RiskInfo.ForItemField(this._Item, "rarity"); }
+        }
+
+        public Editing.RiskInfo CustomNameRisk
+        {
+            get { return Editing.RiskInfo.ForItemField(this._Item, "custom name"); }
+        }
+
+        public Editing.RiskInfo UnknownRisk
+        {
+            get { return Editing.RiskInfo.UnknownValue; }
+        }
+        #endregion
+
         #region Properties
         public GameInfo.ItemDefinition Definition
         {
@@ -126,6 +164,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
             {
                 this._Item.Quantity = value;
                 this.NotifyOfPropertyChange(() => this.Quantity);
+                this.NotifyOfPropertyChange(() => this.QuantityRisk);
             }
         }
 

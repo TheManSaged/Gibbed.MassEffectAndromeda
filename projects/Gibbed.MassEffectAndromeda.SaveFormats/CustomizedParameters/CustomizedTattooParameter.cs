@@ -20,6 +20,7 @@
  *    distribution.
  */
 
+using System;
 using Gibbed.MassEffectAndromeda.FileFormats;
 using Newtonsoft.Json;
 
@@ -37,7 +38,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.CustomizedParameters
         }
 
         #region Fields
-        private readonly byte[] _Unknown1;
+        private byte[] _Unknown1;
         private uint _HeadId;
         private uint _Unknown2;
         #endregion
@@ -52,6 +53,14 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.CustomizedParameters
         public byte[] Unknown1
         {
             get { return this._Unknown1; }
+            set // MODIFIED: the original had no setter, so this was lost when reading JSON
+            {
+                if (value == null || value.Length != 16)
+                {
+                    throw new ArgumentException("the tattoo data must have 16 bytes");
+                }
+                this._Unknown1 = value;
+            }
         }
 
         [JsonProperty("head_id")]

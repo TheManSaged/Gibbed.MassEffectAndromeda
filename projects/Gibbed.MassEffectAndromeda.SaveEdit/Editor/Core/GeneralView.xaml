@@ -26,11 +26,124 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
              mc:Ignorable="d"
              d:DesignHeight="300"
              d:DesignWidth="300">
-    <Label HorizontalContentAlignment="Center"
-           VerticalContentAlignment="Center">
-        (todo)
-    </Label>
+    <UserControl.Resources>
+        <!-- Looks like a label, but the text can be selected and copied. -->
+        <Style x:Key="ReadOnlyText" TargetType="{x:Type TextBox}">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="3" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Orientation="Vertical" Margin="6" HorizontalAlignment="Left" Width="740">
+        <GroupBox Header="Ryder" Padding="4">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Label Grid.Row="0" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Level:" /><se:RiskMark Info="{Binding Path=Ryder.LevelRisk, Mode=OneWay}" /></StackPanel></Label>
+                <xctk:IntegerUpDown AutomationProperties.Name="Level" Grid.Row="0" Grid.Column="1" Margin="3" Minimum="1"
+                                    IsEnabled="{Binding Path=Ryder.HasProgression, FallbackValue=False}"
+                                    ToolTip="The level as the game shows it. The save stores it one lower. Same value as the Squad tab."
+                                    Value="{Binding Path=Ryder.Level, UpdateSourceTrigger=PropertyChanged}" />
+                <Label Grid.Row="1" Grid.Column="0" HorizontalContentAlignment="Right"><StackPanel Orientation="Horizontal"><TextBlock Text="Skill points:" /><se:RiskMark Info="{Binding Path=Ryder.SkillPointsRisk, Mode=OneWay}" /></StackPanel></Label>
+                <xctk:IntegerUpDown AutomationProperties.Name="Skill Points" Grid.Row="1" Grid.Column="1" Margin="3" Minimum="0"
+                                    IsEnabled="{Binding Path=Ryder.HasProgression, FallbackValue=False}"
+                                    ToolTip="Real unspent skill points (ProgressionComponent). Same value as the Squad tab."
+                                    Value="{Binding Path=Ryder.SkillPoints, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0"
+                           Text="{Binding Path=Ryder.SkillPointFields, Mode=OneWay}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="3" TextWrapping="Wrap"
+                           Text="These are the values the game uses. The Squad tab shows the same ones." />
+            </Grid>
+        </GroupBox>
+        <ContentControl x:Name="Difficulty" Margin="0,6,0,0" IsTabStop="False" />
+        <GroupBox Header="Save info (read-only)" Padding="4" Margin="0,6,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Label Grid.Row="0" Grid.Column="0" HorizontalContentAlignment="Right" Content="Platform:" />
+                <TextBox AutomationProperties.Name="Platform" Grid.Row="0" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=Platform, Mode=OneWay}" />
+                <Label Grid.Row="1" Grid.Column="0" HorizontalContentAlignment="Right" Content="Save name:" />
+                <TextBox AutomationProperties.Name="Save Name" Grid.Row="1" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=SaveName, Mode=OneWay}" />
+                <Label Grid.Row="2" Grid.Column="0" HorizontalContentAlignment="Right" Content="Character name:" />
+                <TextBox AutomationProperties.Name="Character Name" Grid.Row="2" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=CharacterName, Mode=OneWay}" />
+                <Label Grid.Row="3" Grid.Column="0" HorizontalContentAlignment="Right" Content="Location:" />
+                <TextBox AutomationProperties.Name="Location" Grid.Row="3" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=Location, Mode=OneWay}" />
+                <Label Grid.Row="4" Grid.Column="0" HorizontalContentAlignment="Right" Content="Level (load screen):" />
+                <TextBox AutomationProperties.Name="Meta Level" Grid.Row="4" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=MetaLevel, Mode=OneWay}" />
+                <Label Grid.Row="5" Grid.Column="0" HorizontalContentAlignment="Right" Content="Saved on:" />
+                <TextBox AutomationProperties.Name="Timestamp" Grid.Row="5" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=Timestamp, Mode=OneWay}" />
+                <Label Grid.Row="6" Grid.Column="0" HorizontalContentAlignment="Right" Content="Play time:" />
+                <TextBox AutomationProperties.Name="Playtime" Grid.Row="6" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=Playtime, Mode=OneWay}" />
+                <Label Grid.Row="7" Grid.Column="0" HorizontalContentAlignment="Right" Content="Completion:" />
+                <TextBox AutomationProperties.Name="Completion" Grid.Row="7" Grid.Column="1" Style="{StaticResource ReadOnlyText}" Text="{Binding Path=Completion, Mode=OneWay}" />
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Other fields (read-only)" Padding="4" Margin="0,6,0,0">
+            <ItemsControl ItemsSource="{Binding Path=OtherFields}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" TextAlignment="Right" Margin="3,3,5,3"
+                                       Text="{Binding Path=NameText, Mode=OneWay, StringFormat={}{0}:}" />
+                            <TextBox AutomationProperties.Name="Display Value" Grid.Column="1" Style="{StaticResource ReadOnlyText}"
+                                     Text="{Binding Path=DisplayValue, Mode=OneWay}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </GroupBox>
+        <Expander Header="{Binding Path=RawMetadataHeader, Mode=OneWay}" Margin="0,6,0,0">
+            <DataGrid ItemsSource="{Binding Path=MetaEntries}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Hash" Width="90" Binding="{Binding Path=HashText, Mode=OneWay}" />
+                    <DataGridTextColumn Header="Value" Width="430" Binding="{Binding Path=Value, Mode=OneWay}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Known name" Width="180" Binding="{Binding Path=NameText, Mode=OneWay}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Expander>
+    </StackPanel>
 </UserControl>

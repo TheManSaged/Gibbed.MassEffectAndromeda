@@ -20,6 +20,7 @@
  *    distribution.
  */
 
+using System.Linq;
 using Gibbed.MassEffectAndromeda.SaveFormats.CustomizedParameters;
 using Newtonsoft.Json;
 
@@ -35,6 +36,18 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.ComponentContainerAgents
         public override string AgentName
         {
             get { return _ComponentName; }
+        }
+
+        // MODIFIED: see ComponentContainerAgent. Layout 3 lacks only the head texture.
+        protected override bool FitsVersion(ushort containerVersion)
+        {
+            return containerVersion >= 4 ||
+                   (containerVersion == 3 &&
+                    this.ComponentContainers.Values
+                        .Where(c => c != null)
+                        .SelectMany(c => c.Components)
+                        .OfType<CustomizedHeadMorphParameter>()
+                        .All(p => p.HeadTextureId == 0) == true);
         }
     }
 }

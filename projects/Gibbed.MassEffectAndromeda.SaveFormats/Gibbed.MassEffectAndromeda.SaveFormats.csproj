@@ -108,6 +108,7 @@
     <Compile Include="Entities\RawEntity.cs" />
     <Compile Include="Entities\SaveEntity.cs" />
     <Compile Include="Items\GearItemData.cs" />
+    <Compile Include="Items\AddableItems.cs" />
     <Compile Include="Items\ItemCatalog.cs" />
     <Compile Include="Items\ItemData.cs" />
     <Compile Include="Items\ItemDataFactory.cs" />
@@ -134,6 +135,13 @@
     <Compile Include="SaveFormatException.cs" />
     <Compile Include="Entities\Entity.cs" />
     <Compile Include="Entities\EntityAttribute.cs" />
+    <Compile Include="BackupStore.cs" />
+    <Compile Include="CustomizationFile.cs" />
+    <Compile Include="CustomizationJson.cs" />
+    <Compile Include="ProfileOptionsFile.cs" />
+    <Compile Include="Recipe.cs" />
+    <Compile Include="SaveComparison.cs" />
+    <Compile Include="SaveMetaEntry.cs" />
     <Compile Include="SaveMetaHeader.cs" />
     <Compile Include="ComponentContainerAgentAttribute.cs" />
     <Compile Include="ComponentContainerAgentFactory.cs" />

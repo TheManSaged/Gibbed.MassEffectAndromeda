@@ -40,6 +40,19 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
         {
             var window = base.EnsureWindow(model, view, isDialog);
 
+            window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Theme.Window");
+            window.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "Theme.Text");
+
+            if (model is Core.PaletteViewModel)
+            {
+                window.SizeToContent = SizeToContent.Manual;
+                window.Width = 640.0;
+                window.Height = 430.0;
+                window.ResizeMode = ResizeMode.NoResize;
+                window.ShowInTaskbar = false;
+                window.Icon = BitmapFrame.Create(new Uri(_WindowIconPath, UriKind.RelativeOrAbsolute));
+            }
+
             if (model is ShellViewModel)
             {
                 window.Title = _WindowTitle;
@@ -74,6 +87,39 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                 window.Width = _WindowWidth;
                 window.Height = _WindowHeight;
 
+                window.Icon = BitmapFrame.Create(new Uri(_WindowIconPath, UriKind.RelativeOrAbsolute));
+
+                window.Closing += (s, e) =>
+                {
+                    if (((ShellViewModel)model).ConfirmDiscard("Close the editor and lose them?") == false)
+                    {
+                        e.Cancel = true;
+                    }
+                };
+            }
+
+            if (model is Core.ReviewViewModel || model is Core.BackupsViewModel)
+            {
+                window.SizeToContent = SizeToContent.Manual;
+                window.Width = 1000.0;
+                window.Height = 550.0;
+                window.Icon = BitmapFrame.Create(new Uri(_WindowIconPath, UriKind.RelativeOrAbsolute));
+            }
+
+            if (model is Core.CopyFaceViewModel)
+            {
+                window.SizeToContent = SizeToContent.Manual;
+                window.Width = 660.0;
+                window.Height = 300.0;
+                window.Icon = BitmapFrame.Create(new Uri(_WindowIconPath, UriKind.RelativeOrAbsolute));
+            }
+
+            if (model is Core.CompareViewModel)
+            {
+                window.Title = "Compare saves";
+                window.SizeToContent = SizeToContent.Manual;
+                window.Width = 1100.0;
+                window.Height = 650.0;
                 window.Icon = BitmapFrame.Create(new Uri(_WindowIconPath, UriKind.RelativeOrAbsolute));
             }
 

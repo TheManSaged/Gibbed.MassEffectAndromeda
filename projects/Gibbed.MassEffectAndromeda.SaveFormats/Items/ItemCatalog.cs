@@ -18,8 +18,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
         // Seen on every item in tested PS4 saves (game version 1.10); only used when a save has no items to copy from.
         public const uint DefaultUnknown1 = 606904756;
 
-        private const string PlotItemsPrefix = "game/items/plotitems/";
-        private const string AllowedPlotItem = "game/items/plotitems/remdukoskip_item";
+        internal const string PlotItemsPrefix = "game/items/plotitems/";
+        public const string AllowedPlotItem = "game/items/plotitems/remdukoskip_item";
 
         private static readonly Regex _RankRegex = new Regex(@"^(?<prefix>.+_)(?<rank>\d{2})$", RegexOptions.CultureInvariant);
 

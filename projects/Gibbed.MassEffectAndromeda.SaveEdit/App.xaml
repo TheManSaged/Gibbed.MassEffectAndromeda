@@ -33,6 +33,8 @@
                     <local:AppBootstrapper x:Key="bootstrapper" />
                     <!-- ReSharper restore InconsistentNaming -->
                 </ResourceDictionary>
+                <!-- MODIFIED: colors and styles. Editing\AppSettings.cs replaces this one for the dark theme. -->
+                <ResourceDictionary Source="Themes/Light.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

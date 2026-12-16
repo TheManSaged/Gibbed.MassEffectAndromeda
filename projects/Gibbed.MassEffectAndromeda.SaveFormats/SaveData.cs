@@ -32,7 +32,11 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
     [JsonObject(MemberSerialization.OptIn)]
     public class SaveData : BaseSaveData, INotifyPropertyChanged
     {
+        // MODIFIED: named, and the version that was read is kept for .meacustom export.
+        public const ushort CurrentSaveVersion = 22;
+
         #region Fields
+        private ushort _SaveVersion = CurrentSaveVersion;
         private DateTime _Timestamp;
         private string _SaveFileName;
         private uint _UserBuildInfo;
@@ -55,6 +59,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
         private readonly List<uint> _Unknown11;
         private readonly List<uint> _Unknown12;
         private readonly Dictionary<byte, Agent> _Agents;
+        private Dictionary<byte, uint[]> _AgentDataOffsets; // as read, only used for ordering
+        private Dictionary<uint, Tuple<uint?, uint?>> _EntityDataOffsets; // same
         private readonly List<IComponentContainerAgent> _ComponentContainerAgents;
         private readonly List<Entities.RawEntity> _Entities;
         private ushort _Unknown13;
@@ -79,6 +85,12 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
         }
 
         #region Properties
+        /// <summary>Save version of the file that was read. Saves are always written as CurrentSaveVersion.</summary>
+        public ushort SaveVersion
+        {
+            get { return this._SaveVersion; }
+        }
+
         [JsonProperty("timestamp")]
         public DateTime Timestamp
         {
@@ -344,7 +356,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
                 throw new SaveFormatException("unsupported save data game version");
             }
 
-            if (saveVersion < 20 || saveVersion > 22)
+            if (saveVersion < 20 || saveVersion > CurrentSaveVersion)
             {
                 throw new SaveFormatException("unsupported save data save version");
             }
@@ -354,6 +366,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
                 throw new SaveFormatException("unsupported save data header data");
             }
 
+            this._SaveVersion = saveVersion;
             this._LevelName = reader.ReadString();
             this._Unknown1 = reader.ReadUInt32();
             reader.ReadStringList(this._PreloadedBundleNames);
@@ -534,6 +547,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
 
             reader.PushFrameLength(24);
             var agentCount = reader.ReadUInt8(4);
+            this._AgentDataOffsets = agentDataOffsetLookup;
+            this._EntityDataOffsets = entityDataOffsets;
             this._Agents.Clear();
             for (int i = 0; i < agentCount; i++)
             {
@@ -649,7 +664,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
             writer.WriteUInt64(ExportTimestamp(this._Timestamp));
             writer.WriteString(this._SaveFileName);
             writer.WriteUInt16(3); // gameVersion
-            writer.WriteUInt16(22); // saveVersion
+            writer.WriteUInt16(CurrentSaveVersion); // saveVersion
             writer.WriteUInt16(10); // ??
             writer.WriteUInt16(0); // ??
             writer.WriteUInt32(this._UserBuildInfo);
@@ -700,33 +715,31 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
             var componentDataPositionPosition = writer.Position;
             writer.WriteUInt32(0, 26);
 
-            var entityDataOffsets = new List<Tuple<Entities.RawEntity, uint?, uint?>>();
+            // MODIFIED: entity data is also written in the order it had in the opened file.
+            // OrderBy is stable, so new entities keep their usual order, after the others.
+            var entityData0Offsets = new uint?[this._Entities.Count];
+            var entityData1Offsets = new uint?[this._Entities.Count];
+            var entityDataOrder = Enumerable.Range(0, this._Entities.Count * 2)
+                                            .OrderBy(i => this.GetEntityDataOrder(this._Entities[i / 2].Id, i % 2));
             writer.PushFrameLength(32);
-            foreach (var rawEntity in this._Entities)
+            foreach (var i in entityDataOrder)
             {
-                uint? entityData0Offset = null;
-                if (rawEntity.Data0Bytes != null)
+                var rawEntity = this._Entities[i / 2];
+                var isData0 = i % 2 == 0;
+                var dataBytes = isData0 == true ? rawEntity.Data0Bytes : rawEntity.Data1Bytes;
+                if (dataBytes == null)
                 {
-                    entityData0Offset = (uint)writer.Position;
-                    writer.PushFrameLength(24);
-                    writer.WriteBits(rawEntity.Data0Bytes, rawEntity.Data0Length);
-                    writer.PopFrameLength();
+                    continue;
                 }
-                uint? entityData1Offset = null;
-                if (rawEntity.Data1Bytes != null)
-                {
-                    entityData1Offset = (uint)writer.Position;
-                    writer.PushFrameLength(24);
-                    writer.WriteBits(rawEntity.Data1Bytes, rawEntity.Data1Length);
-                    writer.PopFrameLength();
-                }
-                entityDataOffsets.Add(
-                    new Tuple<Entities.RawEntity, uint?, uint?>(
-                        rawEntity,
-                        entityData0Offset,
-                        entityData1Offset));
+                (isData0 == true ? entityData0Offsets : entityData1Offsets)[i / 2] = (uint)writer.Position;
+                writer.PushFrameLength(24);
+                writer.WriteBits(dataBytes, isData0 == true ? rawEntity.Data0Length : rawEntity.Data1Length);
+                writer.PopFrameLength();
             }
             writer.PopFrameLength();
+
+            var entityDataOffsets = this._Entities.Select(
+                (e, i) => new Tuple<Entities.RawEntity, uint?, uint?>(e, entityData0Offsets[i], entityData1Offsets[i])).ToList();
 
             var unknown9 = writer.Position;
             writer.PushFrameLength(24);
@@ -880,15 +893,38 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
             }
         }
 
+        // MODIFIED: agent data is written in the order it had in the opened file. The game doesn't
+        // always sort it by index, and always sorting made an unedited save differ from the original.
+        private uint GetAgentDataOrder(byte key, byte index)
+        {
+            uint[] offsets;
+            return this._AgentDataOffsets != null &&
+                   this._AgentDataOffsets.TryGetValue(key, out offsets) == true &&
+                   offsets[index] != 0
+                       ? offsets[index]
+                       : uint.MaxValue;
+        }
+
+        private uint GetEntityDataOrder(uint id, int index)
+        {
+            Tuple<uint?, uint?> offsets;
+            if (this._EntityDataOffsets == null ||
+                this._EntityDataOffsets.TryGetValue(id, out offsets) == false)
+            {
+                return uint.MaxValue;
+            }
+            return (index == 0 ? offsets.Item1 : offsets.Item2) ?? uint.MaxValue;
+        }
+
         private delegate void WriteAgentDataAction(IBitWriter writer, Agent agent);
 
-        private static void WriteAgentData(IBitWriter writer,
-                                           Dictionary<byte, Agent> agents,
-                                           Dictionary<byte, uint[]> agentDataOffsets,
-                                           byte index,
-                                           WriteAgentDataAction action)
+        private void WriteAgentData(IBitWriter writer,
+                                    Dictionary<byte, Agent> agents,
+                                    Dictionary<byte, uint[]> agentDataOffsets,
+                                    byte index,
+                                    WriteAgentDataAction action)
         {
-            foreach (var kv in agents.OrderBy(kv => kv.Key))
+            foreach (var kv in agents.OrderBy(kv => this.GetAgentDataOrder(kv.Key, index)).ThenBy(kv => kv.Key))
             {
                 var agent = kv.Value;
 

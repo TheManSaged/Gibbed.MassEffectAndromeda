@@ -254,3 +254,14 @@ paket-files/
 # JetBrains Rider
 .idea/
 *.sln.iml
+
+# Private notes, saves and review files
+CLAUDE.local.md
+privacy_terms.local.txt
+.claude/
+/review/
+/data/
+/test_saves/
+ProfOpts*
+Career*-*
+*.meacustom

@@ -66,7 +66,7 @@
             <TextBlock TextWrapping="Wrap">
                 <Run Text="MODIFIED BUILD - this is not gibbed's original editor." FontWeight="Bold" />
                 <LineBreak />
-                <Run Text="Altered from Mass Effect: Andromeda Save Editor 1.0.26 (zlib license, (c) 2017 Rick Gibbed). Changes: open/save decrypted PS4 DATA files (Save Wizard), editing of the real level and skill points, adding items, changing weapon/armor rank. Please do not report problems with this build to gibbed." />
+                <Run Text="Altered from Mass Effect: Andromeda Save Editor 1.0.26 (zlib license, (c) 2017 Rick Gibbed). Changes: open/save decrypted PS4 DATA files (Save Wizard), editing of the real level and skill points, adding items, changing weapon/armor rank, exporting and importing customization, comparing two saves, changing the difficulty of PC characters, backups, undo, and a review of all changes before saving. Please do not report problems with this build to gibbed." />
             </TextBlock>
         </Border>
         <TextBlock TextWrapping="Wrap"

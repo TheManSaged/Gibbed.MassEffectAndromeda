@@ -86,6 +86,8 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             {
                 this._SelectedItem = value;
                 this.NotifyOfPropertyChange(() => this.SelectedItem);
+                this.NotifyOfPropertyChange(() => this.CanEditSelectedItem);
+                this.NotifyOfPropertyChange(() => this.ShowProtectedNote);
             }
         }
 
@@ -105,112 +107,166 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         {
             this._Items = new ObservableCollection<Items.ItemViewModel>();
             this._RawItems = new List<InventoryComponent.RawItemData>();
+            Editing.ItemIcons.Instance.PropertyChanged += (s, e) =>
+            {
+                foreach (var item in this._Items)
+                {
+                    item.NotifyOfPropertyChange(() => item.Icon);
+                }
+                this.AddItems.UpdateIcons();
+            };
+            Editing.AdvancedMode.Instance.PropertyChanged += (s, e) =>
+            {
+                this.NotifyOfPropertyChange(() => this.CanEditSelectedItem);
+                this.NotifyOfPropertyChange(() => this.ShowProtectedNote);
+            };
         }
 
-        #region Add item (MODIFIED: not part of Gibbed's original)
-        private List<ItemCatalog.Entry> _AddableItems;
-        private readonly ObservableCollection<ItemCatalog.Entry> _FilteredAddableItems =
-            new ObservableCollection<ItemCatalog.Entry>();
-        private ItemCatalog.Entry _SelectedAddableItem;
-        private string _AddItemFilter = "";
-
-        public ObservableCollection<ItemCatalog.Entry> FilteredAddableItems
+        /// <summary>MODIFIED: plot items, research, powers and skills can only be changed in Advanced mode.</summary>
+        public bool CanEditSelectedItem
         {
             get
             {
-                if (this._AddableItems == null)
-                {
-                    this.UpdateAddableFilter();
-                }
-                return this._FilteredAddableItems;
+                return this._SelectedItem != null &&
+                       (this._SelectedItem.IsProtected == false || Editing.AdvancedMode.Instance.IsOn == true);
             }
         }
 
-        public ItemCatalog.Entry SelectedAddableItem
+        public bool ShowProtectedNote
         {
-            get { return this._SelectedAddableItem; }
+            get { return this._SelectedItem != null && this.CanEditSelectedItem == false; }
+        }
+
+        public Editing.RiskInfo RankRisk
+        {
+            get { return Editing.RiskInfo.NewItem; }
+        }
+
+        #region Add items, search and categories (MODIFIED: not part of Gibbed's original)
+        internal class CategoryFilter
+        {
+            public ItemCategory? Value { get; set; }
+            public string Text { get; set; }
+        }
+
+        private AddItemsViewModel _AddItems;
+        private string _Filter = "";
+        private List<CategoryFilter> _Categories;
+        private CategoryFilter _SelectedCategory;
+
+        private int _SelectedPage;
+
+        /// <summary>0 = your items, 1 = add items.</summary>
+        public int SelectedPage
+        {
+            get { return this._SelectedPage; }
             set
             {
-                this._SelectedAddableItem = value;
-                this.NotifyOfPropertyChange(() => this.SelectedAddableItem);
-                this.NotifyOfPropertyChange(() => this.CanAddItem);
+                this._SelectedPage = value;
+                this.NotifyOfPropertyChange(() => this.SelectedPage);
             }
         }
 
-        public string AddItemFilter
+        /// <summary>Selects an item, without a search that could hide it.</summary>
+        public void ShowItem(Items.ItemViewModel item)
         {
-            get { return this._AddItemFilter; }
+            this.SelectedPage = 0;
+            this._SelectedCategory = this.Categories[0];
+            this.Filter = "";
+            this.SelectedItem = item;
+        }
+
+        /// <summary>Raised when other items should be shown. The view filters the list with IsShown.</summary>
+        public event EventHandler FilterChanged;
+
+        public AddItemsViewModel AddItems
+        {
+            get { return this._AddItems ?? (this._AddItems = new AddItemsViewModel(this)); }
+        }
+
+        public string Filter
+        {
+            get { return this._Filter; }
             set
             {
-                this._AddItemFilter = value ?? "";
-                this.NotifyOfPropertyChange(() => this.AddItemFilter);
-                this.UpdateAddableFilter();
+                this._Filter = value ?? "";
+                this.OnFilterChanged();
             }
         }
 
-        private void UpdateAddableFilter()
+        public List<CategoryFilter> Categories
         {
-            if (this._AddableItems == null)
+            get
             {
-                this._AddableItems = ItemCatalog.GetAddableItems();
-            }
-
-            var words = this._AddItemFilter.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            this._FilteredAddableItems.Clear();
-            foreach (var entry in this._AddableItems)
-            {
-                if (words.All(w => entry.DisplayName.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0))
+                if (this._Categories == null)
                 {
-                    this._FilteredAddableItems.Add(entry);
+                    this._Categories = new List<CategoryFilter>() { new CategoryFilter() { Text = "All categories" } };
+                    this._Categories.AddRange(
+                        Enum.GetValues(typeof(ItemCategory))
+                            .Cast<ItemCategory>()
+                            .Select(c => new CategoryFilter() { Value = c, Text = AddableItems.GetCategoryName(c) }));
+                    this._SelectedCategory = this._Categories[0];
                 }
-            }
-
-            if (this._SelectedAddableItem != null && this._FilteredAddableItems.Contains(this._SelectedAddableItem) == false)
-            {
-                this.SelectedAddableItem = null;
+                return this._Categories;
             }
         }
 
-        public bool CanAddItem
+        public CategoryFilter SelectedCategory
         {
-            get { return this._SelectedAddableItem != null; }
+            get { return this._SelectedCategory; }
+            set
+            {
+                this._SelectedCategory = value ?? this.Categories[0];
+                this.OnFilterChanged();
+            }
         }
 
-        public IEnumerable<IResult> AddItem()
+        private void OnFilterChanged()
         {
-            var entry = this._SelectedAddableItem;
-            if (entry == null)
+            this.NotifyOfPropertyChange(() => this.Filter);
+            this.NotifyOfPropertyChange(() => this.SelectedCategory);
+            if (this.FilterChanged != null)
             {
-                yield break;
+                this.FilterChanged(this, EventArgs.Empty);
             }
+        }
 
-            if (this.Shell != null && this.Shell.SaveFile == null)
+        public bool IsShown(Items.ItemViewModel item)
+        {
+            var category = AddableItems.GetCategory(item.PartitionName, item.Definition);
+            if (this._SelectedCategory != null && this._SelectedCategory.Value != null && this._SelectedCategory.Value != category)
             {
-                yield return new MyMessageBox("Open a save first.", "Add item")
-                    .WithIcon(System.Windows.MessageBoxImage.Information);
-                yield break;
+                return false;
             }
-
-            // Stackable items (no gear data) the save already has: edit the existing stack instead.
-            var existing = this.Items.FirstOrDefault(i => i.PartitionName == entry.PartitionName);
-            if (existing != null && existing.Data.GetType() == typeof(ItemData))
+            if (this._Filter.Trim().Length == 0)
             {
-                this.SelectedItem = existing;
-                yield return new MyMessageBox(
-                    "You already have this item. It is now selected: change its Quantity instead.",
-                    "Add item")
-                    .WithIcon(System.Windows.MessageBoxImage.Information);
-                yield break;
+                return true;
             }
-
-            var item = ItemCatalog.CreateItem(entry.PartitionName, entry.Definition, this.Items.Select(i => i.Data));
-            var viewModel = CreateViewModel(this.NextItemId++, item);
-            this.Items.Add(viewModel);
-            this.SelectedItem = viewModel;
+            var text = string.Join(" ",
+                                   item.DisplayName,
+                                   item.DisplayGroup,
+                                   AddableItems.GetCategoryName(category),
+                                   item.PartitionName.Substring(item.PartitionName.LastIndexOf('/') + 1));
+            return this._Filter.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                       .All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
         }
         #endregion
 
-        private static Items.ItemViewModel CreateViewModel(uint id, ItemData item)
+        /// <summary>MODIFIED: the only way new items are made, for "Add items" and for recipes.</summary>
+        internal Items.ItemViewModel AddNewItem(string partitionName, GameInfo.ItemDefinition definition, int quantity)
+        {
+            if (AddableItems.IsOffered(partitionName, definition) == false)
+            {
+                throw new InvalidOperationException("this item can not be added: " + partitionName);
+            }
+            var item = ItemCatalog.CreateItem(partitionName, definition, this.Items.Select(i => i.Data));
+            item.Quantity = quantity;
+            var viewModel = CreateViewModel(this.NextItemId++, item);
+            this.Items.Add(viewModel);
+            return viewModel;
+        }
+
+        internal static Items.ItemViewModel CreateViewModel(uint id, ItemData item)
         {
             if (item.GetType() == typeof(ItemData))
             {
@@ -233,7 +289,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
 
         public void DuplicateSelectedItem()
         {
-            if (this.SelectedItem == null)
+            if (this.CanEditSelectedItem == false)
             {
                 return;
             }
@@ -269,7 +325,14 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
 
         public void DeleteSelectedItem()
         {
-            if (this.SelectedItem == null)
+            if (this.CanEditSelectedItem == false)
+            {
+                return;
+            }
+
+            // MODIFIED: protected items only after a question, even in Advanced mode.
+            if (this.SelectedItem.IsProtected == true &&
+                this.Shell.AskRisk("Delete " + this.SelectedItem.DisplayName + "?\n\n" + Editing.RiskInfo.Protected.Text) == false)
             {
                 return;
             }

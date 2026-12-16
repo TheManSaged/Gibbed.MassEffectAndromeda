@@ -36,7 +36,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
         private readonly Dictionary<Guid, int> _Ints;
         private readonly Dictionary<Guid, float> _Floats;
         private readonly Dictionary<Guid, Transform> _Transforms;
-        private readonly Dictionary<uint, Guid> _Unknown;
+        private readonly List<KeyValuePair<uint, Guid>> _Unknown; // MODIFIED: the game stores some keys twice
         #endregion
 
         public Plot()
@@ -45,7 +45,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
             this._Ints = new Dictionary<Guid, int>();
             this._Floats = new Dictionary<Guid, float>();
             this._Transforms = new Dictionary<Guid, Transform>();
-            this._Unknown = new Dictionary<uint, Guid>();
+            this._Unknown = new List<KeyValuePair<uint, Guid>>();
         }
 
         #region Properties
@@ -74,7 +74,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
         }
 
         [JsonProperty("unknown")]
-        public Dictionary<uint, Guid> Unknown
+        [JsonConverter(typeof(PairListConverter))]
+        public List<KeyValuePair<uint, Guid>> Unknown
         {
             get { return this._Unknown; }
         }
@@ -142,7 +143,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
                     var key = reader.ReadUInt32();
                     var value = reader.ReadGuid();
                     reader.PopFrameLength();
-                    this._Unknown.Add(key, value);
+                    this._Unknown.Add(new KeyValuePair<uint, Guid>(key, value));
                 }
             }
             reader.PopFrameLength();
@@ -187,10 +188,46 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Data
             writer.WriteUInt16((ushort)this._Unknown.Count);
             foreach (var kv in this._Unknown)
             {
+                // MODIFIED: bug fix. The original left out this length, which made the save unreadable.
+                writer.PushFrameLength(24);
                 writer.WriteUInt32(kv.Key);
                 writer.WriteGuid(kv.Value);
+                writer.PopFrameLength();
             }
             writer.PopFrameLength();
+        }
+
+        // Raw saves from before this was a list have an object here.
+        private class PairListConverter : JsonConverter
+        {
+            public override bool CanWrite
+            {
+                get { return false; }
+            }
+
+            public override bool CanConvert(Type objectType)
+            {
+                return true;
+            }
+
+            public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+            {
+                var list = (List<KeyValuePair<uint, Guid>>)existingValue ?? new List<KeyValuePair<uint, Guid>>();
+                if (reader.TokenType == JsonToken.StartObject)
+                {
+                    list.AddRange(serializer.Deserialize<Dictionary<uint, Guid>>(reader));
+                }
+                else
+                {
+                    serializer.Populate(reader, list);
+                }
+                return list;
+            }
+
+            public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+            {
+                throw new NotSupportedException();
+            }
         }
 
         private class MemoryGuidComparer : IComparer<Guid>

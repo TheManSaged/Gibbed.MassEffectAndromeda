@@ -77,6 +77,26 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Squad
             }
         }
 
+        public Editing.RiskInfo LevelRisk
+        {
+            get { return Editing.RiskInfo.Level; }
+        }
+
+        public Editing.RiskInfo SkillPointsRisk
+        {
+            get { return Editing.RiskInfo.Simple; }
+        }
+
+        public Editing.RiskInfo UnknownRisk
+        {
+            get { return Editing.RiskInfo.UnknownValue; }
+        }
+
+        public bool IsRyder
+        {
+            get { return this._Snapshot != null && this._Snapshot.CharacterId == 0; }
+        }
+
         // MODIFIED: the game reads level and unspent skill points from the member's
         // ProgressionComponent, not from the snapshot (which is only a display cache).
         public bool HasProgression
@@ -84,23 +104,62 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Squad
             get { return this._Data != null && this._Data.Progression != null; }
         }
 
+        /// <summary>The level as the game shows it, which is one higher than the stored value.</summary>
         public int Level
         {
-            get { return this.HasProgression == true ? this._Data.Progression.Level : 0; }
+            get
+            {
+                return this.HasProgression == true
+                           ? this._Data.Progression.Level + ProgressionComponent.DisplayLevelOffset
+                           : 0;
+            }
             set
             {
-                if (this.HasProgression == false)
+                if (this.HasProgression == false || value < ProgressionComponent.DisplayLevelOffset)
                 {
                     return;
                 }
-                this._Data.Progression.Level = value;
+                this._Data.Progression.Level = value - ProgressionComponent.DisplayLevelOffset;
                 if (this._Snapshot != null)
                 {
-                    this._Snapshot.Level = value;
+                    this._Snapshot.Level = value - ProgressionComponent.DisplayLevelOffset;
                 }
                 this.NotifyOfPropertyChange(() => this.Level);
+                this.NotifyOfPropertyChange(() => this.CanRaiseToLevel);
             }
         }
+
+        #region Quick buttons (MODIFIED: not part of Gibbed's original)
+        private const int _QuickLevel = 50;
+        private const int _QuickSkillPoints = 300;
+
+        // They only raise, so a click can never take something away.
+        public bool CanRaiseToLevel
+        {
+            get { return this.HasProgression == true && this.Level < _QuickLevel; }
+        }
+
+        public void RaiseToLevel()
+        {
+            if (this.CanRaiseToLevel == true)
+            {
+                this.Level = _QuickLevel;
+            }
+        }
+
+        public bool CanRaiseSkillPoints
+        {
+            get { return this.HasProgression == true && this.SkillPoints < _QuickSkillPoints; }
+        }
+
+        public void RaiseSkillPoints()
+        {
+            if (this.CanRaiseSkillPoints == true)
+            {
+                this.SkillPoints = _QuickSkillPoints;
+            }
+        }
+        #endregion
 
         public int SkillPoints
         {
@@ -118,6 +177,21 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Squad
                     this._Snapshot.SkillPointCount = value;
                 }
                 this.NotifyOfPropertyChange(() => this.SkillPoints);
+                this.NotifyOfPropertyChange(() => this.SkillPointFields);
+                this.NotifyOfPropertyChange(() => this.CanRaiseSkillPoints);
+            }
+        }
+
+        /// <summary>Both stored copies of the unspent skill points.</summary>
+        public string SkillPointFields
+        {
+            get
+            {
+                return this.HasProgression == true
+                           ? string.Format("Unknown2 = {0}, Unknown3 = {1}",
+                                           this._Data.Progression.Unknown2,
+                                           this._Data.Progression.Unknown3)
+                           : "";
             }
         }
         #endregion

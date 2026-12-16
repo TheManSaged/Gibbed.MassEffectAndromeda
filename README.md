@@ -9,8 +9,25 @@
 
 - **Open and save decrypted PS4 saves** directly (the `DATA` file exported by Save Wizard). No manual conversion step. Both checksums are validated on load, and the written file is read back and validated before the editor reports success. PC saves still work as before.
 - **Real level and skill points.** The original Squad tab edited a display copy the game ignores. This build edits the values the game actually reads (the party member's progression data) and keeps the display copy in sync.
-- **Add items.** Search the game's item list and add an item to Ryder's inventory. Plot items are not offered (except the Remnant Decryption Key).
+- **Add items** to Ryder's inventory from the game's own item list.
 - **Change weapon/armor rank.** Weapons and armor that come in ranks (I–X) get a Rank dropdown. Mods, augmentations and the item itself are kept.
+
+### New since the first beta
+
+Only adding items has been tested in the game so far.
+
+- **Faces:** export, import, or copy a whole face from another PC or PS4 save.
+- **Add items:** categories, search, rank dropdown and presets. Plot items (except the Remnant Decryption Key), research, powers and multiplayer items aren't offered.
+- **Safety:** automatic backups with restore, undo and redo, a review of all changes before saving, and a badge that shows whether the save is valid.
+- **Risk levels:** every edit is marked low, medium or high. High-risk edits need the Advanced switch.
+- **Difficulty (PC only):** changes it in the game's settings file, with a backup. It may affect the Unwavering trophy.
+- **Compare saves**, **recipes** (reuse your edits on another save), **Ctrl+K** search, a dark theme, and optional item pictures read from your own game.
+
+![Home](docs/screenshots/home.png)
+![Add items](docs/screenshots/add_items.png)
+![Faces](docs/screenshots/faces.png)
+![Difficulty](docs/screenshots/difficulty.png)
+![Dark theme](docs/screenshots/dark.png)
 
 ## Requirements
 
@@ -26,8 +43,8 @@
 4. Click **Open** and pick the exported `DATA` file (choose the *PS4 Save Wizard DATA* file type if it isn't listed). The editor detects PS4 saves automatically.
 5. Make your edits:
    - **Squad** tab: Level and Skill Points (real values).
-   - **Inventory** tab: change quantities, use **Add item** at the top, or pick a new **Rank** for a weapon or armor piece.
-6. Click **Save**, choose the *PS4 Save Wizard DATA* file type, and save to a **new** file. Don't overwrite your export.
+   - **Inventory** tab: change quantities, use the **Add items** page, or pick a new **Rank** for a weapon or armor piece.
+6. Click **Save**, check the list of changes, choose the *PS4 Save Wizard DATA* file type, and save to a **new** file. Don't overwrite your export.
 7. If needed, rename the saved file to `DATA`. In **Save Wizard Advanced Mode**, **import** it back into the same save, then copy the save to your PS4.
 8. Load the save in-game and check it before playing on. If anything is wrong, restore your backup.
 
@@ -35,7 +52,7 @@
 
 - **Back up first.** Always. Keep the original export and the PS4 backup until you've checked the edited save in-game.
 - **Never edit Plot.** Changing plot flags can break quests and story progression permanently.
-- **Don't add plot or research items.** Adding quest items or research projects can confuse quests and the research screen. The editor already blocks plot items (except the Remnant Decryption Key), but research projects are listed — leave them alone unless you know what you're doing.
+- **Plot items and research** are not offered for adding, because they can confuse quests and the research screen.
 - **Single-player only.** Don't use this on anything connected to multiplayer.
 - **Beta.** Tested only on game 1.10 / save version 22, on a few saves. Other versions may not load or may break.
 - Saving rewrites the inventory section of the save in a different (but valid) encoding. That is expected; the editor shows the same data after reloading.

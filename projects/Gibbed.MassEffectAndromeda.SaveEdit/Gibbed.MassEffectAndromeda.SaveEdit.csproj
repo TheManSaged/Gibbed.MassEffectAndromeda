@@ -205,10 +205,56 @@
     <Compile Include="ShellView.xaml.cs">
       <DependentUpon>ShellView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Editing\ChangeTracker.cs" />
+    <Compile Include="Editing\EditorState.cs" />
+    <Compile Include="Editing\RecentFiles.cs" />
+    <Compile Include="Editing\RecipeApplier.cs" />
+    <Compile Include="Editor\Core\CopyFaceViewModel.cs" />
+    <Compile Include="Editor\Core\FaceCard.cs" />
+    <Compile Include="Editing\AppSettings.cs" />
+    <Compile Include="Editor\Core\PaletteViewModel.cs" />
+    <Compile Include="Editing\ItemIcons.cs" />
+    <Compile Include="Editing\Risk.cs" />
+    <Compile Include="Editor\Core\HomeView.xaml.cs">
+      <DependentUpon>HomeView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\HomeViewModel.cs" />
+    <Compile Include="Editing\Safety.cs" />
+    <Compile Include="Helpers\RiskMark.cs" />
+    <Compile Include="Editor\Core\SummaryView.xaml.cs">
+      <DependentUpon>SummaryView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\SummaryViewModel.cs" />
+    <Compile Include="Editor\Core\AddItemsView.xaml.cs">
+      <DependentUpon>AddItemsView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\AddItemsViewModel.cs" />
+    <Compile Include="Editor\Core\CopyFaceView.xaml.cs">
+      <DependentUpon>CopyFaceView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\PaletteView.xaml.cs">
+      <DependentUpon>PaletteView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\BackupsView.xaml.cs">
+      <DependentUpon>BackupsView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\BackupsViewModel.cs" />
+    <Compile Include="Editor\Core\ReviewView.xaml.cs">
+      <DependentUpon>ReviewView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\ReviewViewModel.cs" />
+    <Compile Include="Editor\Core\CompareView.xaml.cs">
+      <DependentUpon>CompareView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\CompareViewModel.cs" />
     <Compile Include="Editor\Core\CustomizationView.xaml.cs">
       <DependentUpon>CustomizationView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Editor\Core\CustomizationViewModel.cs" />
+    <Compile Include="Editor\Core\DifficultyView.xaml.cs">
+      <DependentUpon>DifficultyView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\DifficultyViewModel.cs" />
     <Compile Include="Editor\Core\GeneralView.xaml.cs">
       <DependentUpon>GeneralView.xaml</DependentUpon>
     </Compile>
@@ -287,7 +333,51 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Editor\Core\AddItemsView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\CopyFaceView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\Light.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\Dark.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\PaletteView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\BackupsView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\HomeView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\SummaryView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\ReviewView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\CompareView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Editor\Core\CustomizationView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\DifficultyView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

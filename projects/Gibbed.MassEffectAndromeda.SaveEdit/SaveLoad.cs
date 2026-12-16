@@ -39,6 +39,12 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
             get { return this._SavePath; }
         }
 
+        // MODIFIED: files can also be opened by dropping them or from the recent files.
+        public void SetSavePath(string path)
+        {
+            this._SavePath = path;
+        }
+
         // MODIFIED: lets the shell default "Save" to the PS4 filter after a PS4 open.
         public void SetFilterIndex(int filterIndex)
         {

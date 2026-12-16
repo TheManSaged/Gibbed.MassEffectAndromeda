@@ -50,6 +50,12 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
         }
 
         #region Properties
+        /// <summary>
+        /// MODIFIED: the game shows levels one higher than it stores them (stored 0 is level 1).
+        /// </summary>
+        public const int DisplayLevelOffset = 1;
+
+        /// <summary>The stored level. Add DisplayLevelOffset for the level the game shows.</summary>
         [JsonProperty("level")]
         public int Level
         {

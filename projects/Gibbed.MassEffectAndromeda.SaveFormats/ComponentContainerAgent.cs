@@ -97,6 +97,76 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
         }
         #endregion
 
+        // MODIFIED: ReadContainer and WriteContainer were split out of Read and Write, so a
+        // single container can be exported and imported. The encoding is unchanged.
+
+        /// <summary>Newest layout. Single containers are always exported like this.</summary>
+        public const ushort ContainerWriteVersion = 5;
+
+        // MODIFIED: an older save keeps its layout when nothing would be lost. The original always upgraded it,
+        // so an unedited save came out different.
+        private ushort _ReadContainerVersion = ContainerWriteVersion;
+
+        /// <summary>Whether everything in the containers can be stored in an older layout.</summary>
+        protected virtual bool FitsVersion(ushort containerVersion)
+        {
+            return false;
+        }
+
+        public static ComponentContainer ReadContainer(IBitReader reader, ushort containerVersion)
+        {
+            var componentContainer = new ComponentContainer();
+
+            if (containerVersion >= 2)
+            {
+                componentContainer.Unknown1 = reader.ReadBoolean();
+            }
+
+            if (containerVersion >= 3)
+            {
+                componentContainer.Unknown2 = reader.ReadString();
+            }
+
+            var componentCount = reader.ReadUInt16();
+            for (int j = 0; j < componentCount; j++)
+            {
+                reader.PushFrameLength(24);
+
+                var componentNameHash = reader.ReadUInt32();
+
+                var component = ComponentFactory.Create(componentNameHash);
+                if (component == null)
+                {
+                    throw new InvalidOperationException();
+                }
+
+                component.Read(reader, containerVersion);
+                componentContainer.Components.Add(component);
+
+                reader.PopFrameLength();
+            }
+
+            return componentContainer;
+        }
+
+        public static void WriteContainer(IBitWriter writer,
+                                          ComponentContainer componentContainer,
+                                          ushort containerVersion = ContainerWriteVersion)
+        {
+            writer.WriteBoolean(componentContainer.Unknown1);
+            writer.WriteString(componentContainer.Unknown2);
+
+            writer.WriteUInt16((ushort)componentContainer.Components.Count);
+            foreach (var component in componentContainer.Components)
+            {
+                writer.PushFrameLength(24);
+                var componentNameHash = ComponentFactory.GetNameHash(component.ComponentName);
+                writer.WriteUInt32(componentNameHash);
+                component.Write(writer, containerVersion);
+                writer.PopFrameLength();
+            }
+        }
+
         public virtual void Read(IBitReader reader, ushort version)
         {
             this._ComponentContainers.Clear();
@@ -104,6 +174,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
             if (version == 2)
             {
                 var componentContainerVersion = reader.ReadUInt16();
+                this._ReadContainerVersion = componentContainerVersion;
 
                 reader.PushFrameLength(24);
 
@@ -118,36 +189,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
                     var hasComponents = reader.ReadBoolean();
                     if (hasComponents == true)
                     {
-                        componentContainer = new ComponentContainer();
-
-                        if (componentContainerVersion >= 2)
-                        {
-                            componentContainer.Unknown1 = reader.ReadBoolean();
-                        }
-
-                        if (componentContainerVersion >= 3)
-                        {
-                            componentContainer.Unknown2 = reader.ReadString();
-                        }
-
-                        var componentCount = reader.ReadUInt16();
-                        for (int j = 0; j < componentCount; j++)
-                        {
-                            reader.PushFrameLength(24);
-
-                            var componentNameHash = reader.ReadUInt32();
-
-                            var component = ComponentFactory.Create(componentNameHash);
-                            if (component == null)
-                            {
-                                throw new InvalidOperationException();
-                            }
-
-                            component.Read(reader, componentContainerVersion);
-                            componentContainer.Components.Add(component);
-
-                            reader.PopFrameLength();
-                        }
+                        componentContainer = ReadContainer(reader, componentContainerVersion);
                     }
 
                     this._ComponentContainers.Add(componentContainerId, componentContainer);
@@ -161,8 +203,11 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
 
         public void Write(IBitWriter writer)
         {
-            const ushort componentContainerVersion = 5;
-            writer.WriteUInt16(componentContainerVersion);
+            var containerVersion = this._ReadContainerVersion < ContainerWriteVersion &&
+                                   this.FitsVersion(this._ReadContainerVersion) == true
+                                       ? this._ReadContainerVersion
+                                       : ContainerWriteVersion;
+            writer.WriteUInt16(containerVersion);
 
             writer.PushFrameLength(24);
 
@@ -178,18 +223,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats
 
                 if (componentContainer != null)
                 {
-                    writer.WriteBoolean(componentContainer.Unknown1);
-                    writer.WriteString(componentContainer.Unknown2);
-
-                    writer.WriteUInt16((ushort)componentContainer.Components.Count);
-                    foreach (var component in componentContainer.Components)
-                    {
-                        writer.PushFrameLength(24);
-                        var componentNameHash = ComponentFactory.GetNameHash(component.ComponentName);
-                        writer.WriteUInt32(componentNameHash);
-                        component.Write(writer, componentContainerVersion);
-                        writer.PopFrameLength();
-                    }
+                    WriteContainer(writer, componentContainer, containerVersion);
                 }
 
                 writer.PopFrameLength();

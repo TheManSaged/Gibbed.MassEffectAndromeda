@@ -34,15 +34,29 @@
     <UserControl.Resources>
         <local:NullToBooleanConverter x:Key="NullToBooleanConverter1" />
     </UserControl.Resources>
-    <DockPanel>
+    <DockPanel Background="{DynamicResource Theme.Window}">
         <cal:Message.Attach>
             [Shortcut Control+N] = [Action NewSave];
             [Shortcut Control+O] = [Action ReadSave];
             [Shortcut Control+S] = [Action WriteSave];
+            [Shortcut Control+K] = [Action ShowPalette];
         </cal:Message.Attach>
-        <ToolBar Name="ButtonBar"
-                 DockPanel.Dock="Top">
-            <Button IsEnabled="False"
+        <DockPanel DockPanel.Dock="Top" Background="{DynamicResource Theme.Panel}">
+            <CheckBox DockPanel.Dock="Right"
+                      Margin="6,3"
+                      VerticalAlignment="Center"
+                      Content="Dark"
+                      ToolTip="Dark colors. Remembered for the next start."
+                      IsChecked="{Binding Path=IsDark}" />
+            <!-- MODIFIED: high-risk edits -->
+            <CheckBox DockPanel.Dock="Right"
+                      Margin="6,3"
+                      VerticalAlignment="Center"
+                      Content="Advanced"
+                      ToolTip="Shows the edits marked with a red square. Off at every start."
+                      IsChecked="{Binding Path=IsAdvanced}" />
+        <ToolBar Name="ButtonBar">
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="False"
                     Visibility="Collapsed">
                 <cal:Message.Attach>[Event Click] = [Action NewSave]</cal:Message.Attach>
                 <StackPanel Orientation="Horizontal">
@@ -53,7 +67,7 @@
                 </StackPanel>
                 <Button.ToolTip>New (Ctrl+N)</Button.ToolTip>
             </Button>
-            <Button>
+            <Button Style="{DynamicResource Theme.ToolButton}">
                 <cal:Message.Attach>[Event Click] = [Action ReadSave]</cal:Message.Attach>
                 <StackPanel Orientation="Horizontal">
                     <Image Width="16"
@@ -63,7 +77,7 @@
                 </StackPanel>
                 <Button.ToolTip>Open (Ctrl+O)</Button.ToolTip>
             </Button>
-            <Button
+            <Button Style="{DynamicResource Theme.ToolButton}"
                 IsEnabled="{Binding Path=SaveFile, Converter={StaticResource NullToBooleanConverter1}, ConverterParameter=true}">
                 <cal:Message.Attach>[Event Click] = [Action WriteSave]</cal:Message.Attach>
                 <StackPanel Orientation="Horizontal">
@@ -72,9 +86,75 @@
                            Source="Resources\fugue\disk-black.png" />
                     <Label Content="Save" />
                 </StackPanel>
-                <Button.ToolTip>Save (Ctrl+S)</Button.ToolTip>
+                <Button.ToolTip>Review the changes and save (Ctrl+S)</Button.ToolTip>
+            </Button>
+            <Separator />
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="{Binding Path=Tracker.CanUndo, Mode=OneWay}"
+                    ToolTip="{Binding Path=Tracker.UndoText, Mode=OneWay}"
+                    ToolTipService.ShowOnDisabled="True">
+                <cal:Message.Attach>[Event Click] = [Action Undo]</cal:Message.Attach>
+                <Label Content="&#x21B6; Undo" />
+            </Button>
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="{Binding Path=Tracker.CanRedo, Mode=OneWay}"
+                    ToolTip="{Binding Path=Tracker.RedoText, Mode=OneWay}"
+                    ToolTipService.ShowOnDisabled="True">
+                <cal:Message.Attach>[Event Click] = [Action Redo]</cal:Message.Attach>
+                <Label Content="&#x21B7; Redo" />
+            </Button>
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="{Binding Path=Tracker.HasChanges, Mode=OneWay}"
+                    ToolTip="Review the changes that aren't saved yet"
+                    ToolTipService.ShowOnDisabled="True">
+                <cal:Message.Attach>[Event Click] = [Action WriteSave]</cal:Message.Attach>
+                <Label Content="{Binding Path=Tracker.ChangesText, Mode=OneWay}" />
+            </Button>
+            <Separator />
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="{Binding Path=Tracker.HasChanges, Mode=OneWay}"
+                    ToolTip="Save these changes as a recipe, to use them on another save"
+                    ToolTipService.ShowOnDisabled="True">
+                <cal:Message.Attach>[Event Click] = [Action SaveRecipe]</cal:Message.Attach>
+                <Label Content="Save recipe" />
+            </Button>
+            <Button Style="{DynamicResource Theme.ToolButton}" IsEnabled="{Binding Path=SaveFile, Converter={StaticResource NullToBooleanConverter1}, ConverterParameter=true}"
+                    ToolTip="Apply a recipe to the open save. You can also drop the file on this window."
+                    ToolTipService.ShowOnDisabled="True">
+                <cal:Message.Attach>[Event Click] = [Action OpenRecipe]</cal:Message.Attach>
+                <Label Content="Apply recipe" />
+            </Button>
+            <Separator />
+            <Button Style="{DynamicResource Theme.ToolButton}">
+                <cal:Message.Attach>[Event Click] = [Action ShowBackups]</cal:Message.Attach>
+                <Label Content="Backups" />
+                <Button.ToolTip>Every opened or overwritten file is backed up. Restore one here.</Button.ToolTip>
+            </Button>
+            <Button Style="{DynamicResource Theme.ToolButton}">
+                <cal:Message.Attach>[Event Click] = [Action CompareSaves]</cal:Message.Attach>
+                <StackPanel Orientation="Horizontal">
+                    <Image Width="16"
+                           Height="16"
+                           Source="Resources\fugue\document-binary.png" />
+                    <Label Content="Compare saves" />
+                </StackPanel>
+                <Button.ToolTip>List the differences between two save files</Button.ToolTip>
             </Button>
         </ToolBar>
+        </DockPanel>
+        <!-- MODIFIED: summary of the save, with the validity badge -->
+        <DockPanel DockPanel.Dock="Top" Background="{DynamicResource Theme.Panel}">
+            <!-- MODIFIED: validity badge -->
+            <Border DockPanel.Dock="Right"
+                    Margin="6,3"
+                    Padding="10,2"
+                    CornerRadius="3"
+                    VerticalAlignment="Center"
+                    Background="{Binding Path=BadgeColor, Mode=OneWay}"
+                    ToolTip="{Binding Path=BadgeDetails, Mode=OneWay}">
+                <TextBlock Foreground="White"
+                           FontWeight="Bold"
+                           Text="{Binding Path=BadgeText, Mode=OneWay}" />
+            </Border>
+            <ContentControl cal:View.Model="{Binding Path=Summary}"
+                            IsTabStop="False" />
+        </DockPanel>
         <Label DockPanel.Dock="Bottom"
                FontWeight="Bold"
                Background="Black"
@@ -85,8 +165,42 @@
                HorizontalContentAlignment="Center" FontSize="14">
             THIS IS AN EARLY UNSTABLE VERSION OF THE SAVE EDITOR. USE AT YOUR OWN RISK. (MAKE BACKUPS!)
         </Label>
-        <TabControl TabStripPlacement="Top">
-            <TabItem IsSelected="{Binding Path=IsGeneralSelected}">
+        <!-- MODIFIED: status bar -->
+        <Border DockPanel.Dock="Bottom"
+                Padding="8,3"
+                Background="{DynamicResource Theme.Panel}"
+                BorderBrush="{DynamicResource Theme.Border}"
+                BorderThickness="0,1,0,0">
+            <DockPanel x:Name="StatusPanel"
+                       DataContext="{Binding Path=Summary, Mode=OneWay}">
+                <TextBlock DockPanel.Dock="Right"
+                           Foreground="{DynamicResource Theme.Muted}"
+                           Text="Ctrl+K finds any tab, action or item" />
+                <TextBlock DockPanel.Dock="Right"
+                           Margin="0,0,24,0"
+                           FontWeight="{Binding Path=ChangesWeight, Mode=OneWay}"
+                           Text="{Binding Path=ChangesText, Mode=OneWay}" />
+                <TextBlock TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Path=FilePath, Mode=OneWay}"
+                           Text="{Binding Path=FileText, Mode=OneWay}" />
+            </DockPanel>
+        </Border>
+        <TabControl TabStripPlacement="Top"
+                    SelectedIndex="{Binding Path=SelectedTab}">
+            <!-- MODIFIED: home screen -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Label VerticalAlignment="Center"
+                               Content="Home" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ContentControl cal:View.Model="{Binding Path=Home}"
+                                IsTabStop="False"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </TabItem>
+            <TabItem>
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Label VerticalAlignment="Center"
@@ -99,7 +213,7 @@
                                     IsEnabled="{Binding Path=SaveFile, Converter={StaticResource NullToBooleanConverter1}, ConverterParameter=true}" />
                 </ScrollViewer>
             </TabItem>
-            <TabItem IsEnabled="False">
+            <TabItem>
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Label VerticalAlignment="Center"
@@ -148,7 +262,7 @@
                                     IsEnabled="{Binding Path=SaveFile, Converter={StaticResource NullToBooleanConverter1}, ConverterParameter=true}" />
                 </ScrollViewer>
             </TabItem>
-            <TabItem IsSelected="{Binding Path=IsAboutSelected}">
+            <TabItem>
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Label VerticalAlignment="Center"

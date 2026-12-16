@@ -1,0 +1,72 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<UserControl x:Class="Gibbed.MassEffectAndromeda.SaveEdit.Core.BackupsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:cal="http://www.caliburnproject.org"
+             mc:Ignorable="d"
+             Background="{DynamicResource Theme.Window}"
+             d:DesignHeight="500"
+             d:DesignWidth="1000">
+    <UserControl.Resources>
+        <Style x:Key="WrappedText" TargetType="{x:Type TextBlock}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <DockPanel Margin="6">
+        <TextBlock DockPanel.Dock="Top" Margin="3" TextWrapping="Wrap" Text="{Binding Path=Summary, Mode=OneWay}" />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Margin="3" Content="Restore..."
+                    IsEnabled="{Binding Path=HasSelection, Mode=OneWay}"
+                    ToolTip="Puts the backup back in its original place. The current file is backed up first."
+                    cal:Message.Attach="[Event Click] = [Action Restore]" />
+            <Button DockPanel.Dock="Left" Margin="3" Content="Save a copy..."
+                    IsEnabled="{Binding Path=HasSelection, Mode=OneWay}"
+                    cal:Message.Attach="[Event Click] = [Action SaveCopy]" />
+            <Button DockPanel.Dock="Right" Margin="3" Content="Open folder"
+                    cal:Message.Attach="[Event Click] = [Action OpenFolder]" />
+        </DockPanel>
+        <DataGrid ItemsSource="{Binding Path=Rows}"
+                  SelectedItem="{Binding Path=SelectedRow}"
+                  SelectionMode="Single"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{DynamicResource Theme.Border}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Backed up" Width="135" Binding="{Binding Path=Backup.Time, Mode=OneWay, StringFormat=yyyy-MM-dd HH:mm:ss}" />
+                <DataGridTextColumn Header="File" Width="*" Binding="{Binding Path=Backup.FileName, Mode=OneWay}" ElementStyle="{StaticResource WrappedText}" />
+                <DataGridTextColumn Header="Content" Width="2*" Binding="{Binding Path=Backup.Description, Mode=OneWay}" ElementStyle="{StaticResource WrappedText}" />
+                <DataGridTextColumn Header="Why" Width="150" Binding="{Binding Path=Backup.Reason, Mode=OneWay}" ElementStyle="{StaticResource WrappedText}" />
+                <DataGridTextColumn Header="Size" Width="75" Binding="{Binding Path=SizeText, Mode=OneWay}" />
+                <DataGridTextColumn Header="Original folder" Width="1.5*" Binding="{Binding Path=Folder, Mode=OneWay}" ElementStyle="{StaticResource WrappedText}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
