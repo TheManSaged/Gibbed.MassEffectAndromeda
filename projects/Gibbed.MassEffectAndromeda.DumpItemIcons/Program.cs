@@ -48,6 +48,25 @@ namespace Gibbed.MassEffectAndromeda.DumpItemIcons
         private const int _TextureType = 0x6BDE20BA; // DJB hash of "texture"
         private const int _IconSize = 96;
         private const string _IndexName = "icons.json";
+        private const string _InfoName = "iteminfo.json";
+
+        // One of these is needed for nearly every research project, and says where the technology comes from.
+        private static readonly Dictionary<string, string> _Techs = new Dictionary<string, string>()
+        {
+            { "game/items/research/materials/faction/rm_milkyway_01", "Milky Way" },
+            { "game/items/research/materials/faction/rm_angara_01", "Heleus" },
+            { "game/items/research/materials/faction/rm_kett_01", "Heleus" },
+            { "game/items/research/materials/faction/rm_remnant_01", "Remnant" },
+        };
+
+        private class ItemInfo
+        {
+            [JsonProperty("rarity")]
+            public int Rarity;
+
+            [JsonProperty("tech", NullValueHandling = NullValueHandling.Ignore)]
+            public SortedSet<string> Tech;
+        }
 
         public static int Main(string[] args)
         {
@@ -55,14 +74,16 @@ namespace Gibbed.MassEffectAndromeda.DumpItemIcons
             {
                 Console.WriteLine("Usage: {0} game_dir output_dir", AppDomain.CurrentDomain.FriendlyName);
                 Console.WriteLine();
-                Console.WriteLine("Reads the item icons from the game, and writes small PNG files and " + _IndexName + ".");
+                Console.WriteLine("Reads the icons, rarity and tech type of the items from the game, and writes small PNG files,");
+                Console.WriteLine(_IndexName + " and " + _InfoName + ".");
                 Console.WriteLine("The output directory must exist, and can't be inside the game directory.");
                 return 1;
             }
 
             string error;
             var indexPath = OutputPathGuard.Check(args[0], Path.Combine(args[1], _IndexName), out error);
-            if (indexPath == null)
+            var infoPath = OutputPathGuard.Check(args[0], Path.Combine(args[1], _InfoName), out error) == null ? null : _InfoName;
+            if (indexPath == null || infoPath == null)
             {
                 Console.WriteLine("Refusing to run: {0}", error);
                 return 1;
@@ -128,12 +149,22 @@ namespace Gibbed.MassEffectAndromeda.DumpItemIcons
                 var directory = Path.GetDirectoryName(indexPath);
                 var files = new Dictionary<string, string>(); // texture -> file, or null if it can't be used
                 var index = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                var items = new SortedDictionary<string, ItemInfo>(StringComparer.Ordinal);
+                var itemNames = new Dictionary<Guid, string>();
+                var projects = new List<KeyValuePair<Guid, List<Guid>>>(); // the item it makes, and its materials
                 foreach (var item in GameInfo.InfoManager.Items.Items.Select(kv => kv.Key))
                 {
                     Superbundle.EbxInfo info;
                     string texture;
-                    if (partitions.TryGetValue(item, out info) == false ||
-                        names.TryGetValue(GetTexture(Load(dataManager, info)), out texture) == false)
+                    if (partitions.TryGetValue(item, out info) == false)
+                    {
+                        continue;
+                    }
+                    var partition = Load(dataManager, info);
+                    itemNames[partition.Guid] = item;
+                    items[item] = new ItemInfo() { Rarity = GetRarity(partition) };
+                    ReadProject(partition, projects);
+                    if (names.TryGetValue(GetTexture(partition), out texture) == false)
                     {
                         continue;
                     }
@@ -154,13 +185,34 @@ namespace Gibbed.MassEffectAndromeda.DumpItemIcons
                     }
                 }
 
+                foreach (var project in projects)
+                {
+                    string item;
+                    if (itemNames.TryGetValue(project.Key, out item) == false)
+                    {
+                        continue;
+                    }
+                    foreach (var material in project.Value.Where(itemNames.ContainsKey).Select(m => itemNames[m]).Where(_Techs.ContainsKey))
+                    {
+                        items[item].Tech = items[item].Tech ?? new SortedSet<string>(StringComparer.Ordinal);
+                        items[item].Tech.Add(_Techs[material]);
+                    }
+                }
+
                 if (index.Count == 0)
                 {
                     Console.WriteLine("No icons were found.");
                     return 1;
                 }
                 File.WriteAllText(indexPath, JsonConvert.SerializeObject(index, Formatting.Indented), new UTF8Encoding(false));
-                Console.WriteLine("{0} icons for {1} items.", files.Values.Count(f => f != null), index.Count);
+                File.WriteAllText(Path.Combine(directory, _InfoName),
+                                  JsonConvert.SerializeObject(items, Formatting.Indented),
+                                  new UTF8Encoding(false));
+                Console.WriteLine("{0} icons for {1} items, rarity for {2}, tech type for {3}.",
+                                  files.Values.Count(f => f != null),
+                                  index.Count,
+                                  items.Values.Count(i => i.Rarity >= 0),
+                                  items.Values.Count(i => i.Tech != null));
                 return 0;
             }
         }
@@ -175,6 +227,38 @@ namespace Gibbed.MassEffectAndromeda.DumpItemIcons
                 partition.Deserialize(data);
             }
             return partition;
+        }
+
+        /// <summary>0 = common, 1 = uncommon, 2 = rare, 3 = ultra rare, 5 = neutral, 6 = special. -1 if there is none.</summary>
+        private static int GetRarity(PartitionFile partition)
+        {
+            using (var reader = new PartitionReader(partition))
+            {
+                var item = reader.GetObjects().First();
+                return item.HasMember("UIRarity") == true ? Convert.ToInt32((object)item.UIRarity) : -1;
+            }
+        }
+
+        private static void ReadProject(PartitionFile partition, List<KeyValuePair<Guid, List<Guid>>> projects)
+        {
+            using (var reader = new PartitionReader(partition))
+            {
+                var project = reader.GetObjects().First();
+                if (project.HasMember("CraftedItem") == false || (object)project.CraftedItem == null ||
+                    (object)project.ResearchMaterials == null)
+                {
+                    return;
+                }
+                var materials = new List<Guid>();
+                foreach (var material in project.ResearchMaterials)
+                {
+                    if ((object)material.ResearchMaterial != null)
+                    {
+                        materials.Add(material.ResearchMaterial.PartitionId);
+                    }
+                }
+                projects.Add(new KeyValuePair<Guid, List<Guid>>((Guid)project.CraftedItem.PartitionId, materials));
+            }
         }
 
         /// <summary>The item's own picture, or the one for its type.</summary>

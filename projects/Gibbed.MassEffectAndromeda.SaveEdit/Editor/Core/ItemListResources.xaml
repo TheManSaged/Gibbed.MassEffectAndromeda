@@ -101,7 +101,8 @@
     <!-- A rank in a list, for anything with a Rank: -->
     <DataTemplate x:Key="RankItem">
         <StackPanel Orientation="Horizontal">
-            <Border Width="11" Height="11" Margin="0,0,6,0" CornerRadius="2" BorderThickness="1"
+            <Border Visibility="{Binding Source={x:Static editing:ItemColors.Instance}, Path=RankVisibility, Mode=OneWay}"
+                    Width="11" Height="11" Margin="0,0,6,0" CornerRadius="2" BorderThickness="1"
                     BorderBrush="{DynamicResource Theme.BadgeBorder}" VerticalAlignment="Center">
                 <Border.Background>
                     <MultiBinding Converter="{StaticResource RankBrush}" Mode="OneWay">

@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using Caliburn.Micro;
@@ -36,6 +37,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
     internal enum ItemColorMode
     {
         Rank,
+        GameRarity,
         Off,
     }
 
@@ -87,8 +89,17 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
         internal static readonly Level Neutral =
             new Level() { Background = Color.FromRgb(0x5F, 0x6B, 0x7A), Foreground = Colors.White };
 
+        // Like Levels, so that gold stays the highest rank: the game has no items with a fifth rarity.
+        private static readonly Dictionary<ItemRarity, Level> _Rarities = new Dictionary<ItemRarity, Level>()
+        {
+            { ItemRarity.Common, Levels[0] },
+            { ItemRarity.Uncommon, Levels[1] },
+            { ItemRarity.Rare, Levels[2] },
+            { ItemRarity.UltraRare, Levels[3] },
+        };
+
         private static readonly ItemColors _Instance = new ItemColors();
-        private readonly List<Option> _Options;
+        private readonly List<Option> _AllOptions;
         private ItemColorMode _Mode;
 
         public static ItemColors Instance
@@ -98,33 +109,40 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
 
         private ItemColors()
         {
-            this._Options = new List<Option>()
+            this._AllOptions = new List<Option>()
             {
                 new Option() { Mode = ItemColorMode.Rank, Text = "Rank" },
+                new Option() { Mode = ItemColorMode.GameRarity, Text = "Game rarity" },
                 new Option() { Mode = ItemColorMode.Off, Text = "Off" },
             };
             this.Load();
+            GameItemInfo.Instance.PropertyChanged += (s, e) => this.Load();
         }
 
+        /// <summary>The saved choice, or by rank if it can't be shown right now.</summary>
         internal void Load()
         {
             ItemColorMode mode;
             this._Mode = Enum.TryParse(AppSettings.Load().ColorItemsBy, true, out mode) == true &&
-                         this._Options.Any(o => o.Mode == mode) == true
+                         this.Options.Any(o => o.Mode == mode) == true
                              ? mode
                              : ItemColorMode.Rank;
             this.NotifyAll();
         }
 
-        /// <summary>Only what can be shown.</summary>
+        /// <summary>Only what can be shown: the rarity needs to be read from the user's game first.</summary>
         public List<Option> Options
         {
-            get { return this._Options; }
+            get
+            {
+                return this._AllOptions.Where(o => o.Mode != ItemColorMode.GameRarity || GameItemInfo.Instance.HasData == true)
+                           .ToList();
+            }
         }
 
         public Option SelectedOption
         {
-            get { return this._Options.Single(o => o.Mode == this._Mode); }
+            get { return this._AllOptions.Single(o => o.Mode == this._Mode); }
             set
             {
                 if (value == null || value.Mode == this._Mode)
@@ -144,9 +162,17 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             get { return this._Mode; }
         }
 
+        /// <summary>The colored squares in the rank lists, only if the colors stand for ranks.</summary>
+        public Visibility RankVisibility
+        {
+            get { return this._Mode == ItemColorMode.Rank ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
         private void NotifyAll()
         {
+            this.NotifyOfPropertyChange(() => this.RankVisibility);
             this.NotifyOfPropertyChange(() => this.Mode);
+            this.NotifyOfPropertyChange(() => this.Options);
             this.NotifyOfPropertyChange(() => this.SelectedOption);
             this.NotifyOfPropertyChange(() => this.Legend);
             this.NotifyOfPropertyChange(() => this.LegendNote);
@@ -158,33 +184,60 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             {
                 return this._Mode == ItemColorMode.Off
                            ? new List<BadgeInfo>()
-                           : Levels.Select(l => Create(l, l.RankText, "Rank " + l.RankText)).ToList();
+                           : this._Mode == ItemColorMode.GameRarity
+                                 ? _Rarities.Select(r => Create(r.Value,
+                                                                GameItemInfo.GetRarityName(r.Key),
+                                                                GameItemInfo.GetRarityName(r.Key)))
+                                            .ToList()
+                                 : Levels.Select(l => Create(l, l.RankText, "Rank " + l.RankText)).ToList();
             }
         }
 
         public string LegendNote
         {
-            get { return this._Mode == ItemColorMode.Off ? "" : "Salvage: white common, blue rare, purple very rare"; }
+            get
+            {
+                return this._Mode == ItemColorMode.Off ? "" : "Salvage: white common, blue rare, purple very rare";
+            }
         }
 
         private Level GetLevel(int rank)
         {
-            return rank <= 0 || this._Mode == ItemColorMode.Off ? Neutral : Levels.First(l => rank <= l.LastRank);
+            return rank <= 0 || this._Mode != ItemColorMode.Rank ? Neutral : Levels.First(l => rank <= l.LastRank);
         }
 
-        /// <summary>One rank, with the number of copies if it isn't 0.</summary>
-        public BadgeInfo ForRank(int rank, int copies)
+        /// <summary>One rank of an item, with the number of copies if it isn't 0. Without an item, only the rank counts.</summary>
+        public BadgeInfo ForRank(AddableItems.Group group, int rank, int copies)
         {
+            var rarity = this.GetRarity(group);
             var name = rank <= 0 ? "No rank" : ItemCatalog.ToRoman(rank);
-            return Create(this.GetLevel(rank),
+            return Create(rarity == ItemRarity.None ? this.GetLevel(rank) : _Rarities[rarity],
                           copies > 0 ? name + " ×" + copies : name,
+                          (rarity == ItemRarity.None ? "" : GameItemInfo.GetRarityName(rarity) + ", ") +
                           (rank <= 0 ? name : "Rank " + name) +
                           (copies > 0 ? ": " + copies + (copies == 1 ? " copy" : " copies") : ""));
         }
 
-        /// <summary>The ranks an item comes in, or the rarity where the path has one (salvage). Can be null.</summary>
+        /// <summary>None unless items are colored by it.</summary>
+        private ItemRarity GetRarity(AddableItems.Group group)
+        {
+            return group == null || this._Mode != ItemColorMode.GameRarity
+                       ? ItemRarity.None
+                       : GameItemInfo.Instance.GetRarity(group);
+        }
+
+        /// <summary>The ranks an item comes in, or its rarity. Can be null.</summary>
         public BadgeInfo ForGroup(AddableItems.Group group)
         {
+            var rarity = this.GetRarity(group);
+            if (rarity != ItemRarity.None)
+            {
+                var name = GameItemInfo.GetRarityName(rarity);
+                var hasRanks = group.Variants[0].Rank > 0;
+                return Create(_Rarities[rarity],
+                              string.IsNullOrEmpty(group.Badge) == true ? name : group.Badge,
+                              hasRanks == true ? name + ", comes in ranks " + group.Badge : name);
+            }
             if (string.IsNullOrEmpty(group.Badge) == true)
             {
                 return null;
@@ -194,7 +247,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             var last = group.Variants[group.Variants.Count - 1].Rank;
             if (first > 0 && first == last)
             {
-                return this.ForRank(first, 0);
+                return this.ForRank(group, first, 0);
             }
 
             var badge = Create(this.GetRarityLevel(group.Badge),
@@ -257,7 +310,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             var rank = values[0] as int?;
-            return rank == null ? null : ItemColors.Instance.ForRank(rank.Value, 0).Background;
+            return rank == null ? null : ItemColors.Instance.ForRank(null, rank.Value, 0).Background;
         }
 
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)

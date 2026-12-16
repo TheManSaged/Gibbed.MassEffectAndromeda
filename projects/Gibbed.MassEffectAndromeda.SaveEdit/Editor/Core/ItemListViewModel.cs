@@ -133,6 +133,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
                     this.LoadedRows.ForEach(r => r.UpdateColors());
                 }
             };
+            GameItemInfo.Instance.PropertyChanged += (s, e) => this.LoadedRows.ForEach(r => r.UpdateGameInfo());
             ItemIcons.Instance.PropertyChanged += (s, e) => this.LoadedRows.ForEach(r => r.UpdateIcon());
         }
 

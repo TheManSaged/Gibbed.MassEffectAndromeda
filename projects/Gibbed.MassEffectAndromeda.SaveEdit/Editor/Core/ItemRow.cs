@@ -108,6 +108,18 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             get { return ItemColors.Instance.ForGroup(this._Group); }
         }
 
+        /// <summary>"Milky Way", "Heleus" or "Remnant", if it was read from the user's game.</summary>
+        public string Tech
+        {
+            get { return GameItemInfo.Instance.GetTech(this._Group); }
+        }
+
+        public void UpdateGameInfo()
+        {
+            this.NotifyOfPropertyChange(() => this.Tech);
+            this.UpdateColors();
+        }
+
         #region Copies in the inventory
         /// <summary>By rank, then oldest first.</summary>
         public ObservableCollection<Items.ItemViewModel> Copies
@@ -162,7 +174,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
                 return this._Copies.Where(this.HasBadge)
                            .GroupBy(c => c.Rank)
                            .OrderBy(g => g.Key)
-                           .Select(g => ItemColors.Instance.ForRank(g.Key, g.Count()))
+                           .Select(g => ItemColors.Instance.ForRank(this._Group, g.Key, g.Count()))
                            .ToList();
             }
         }
@@ -246,7 +258,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             this.NotifyOfPropertyChange(() => this.Icon);
         }
 
-        /// <summary>All words must be in the name, kind, slot, category, rank, rarity, internal or custom name.</summary>
+        /// <summary>All words must be in the name, kind, slot, category, rank, rarity, tech, internal or custom name.</summary>
         public bool IsMatch(string[] words)
         {
             var text = string.Join(" ",
@@ -255,6 +267,8 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
                                    this.CategoryText,
                                    this._Group.Badge,
                                    this._Group.InternalName,
+                                   GameItemInfo.GetRarityName(GameItemInfo.Instance.GetRarity(this._Group)),
+                                   this.Tech,
                                    string.Join(" ", this._Copies.Select(c => c.DisplayName).Distinct()));
             return words.All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
         }

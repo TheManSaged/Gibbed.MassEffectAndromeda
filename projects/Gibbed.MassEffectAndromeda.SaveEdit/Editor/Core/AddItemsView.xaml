@@ -73,10 +73,10 @@
                         ToolTip="Adds 25 Remnant Decryption Keys."
                         cal:Message.Attach="[Event Click] = [Action AddDecryptionKeys]" />
                 <StackPanel Visibility="{Binding Path=Icons.ToolVisibility, Mode=OneWay}">
-                    <TextBlock Margin="3,8,3,3" FontWeight="Bold" Text="Item pictures" />
+                    <TextBlock Margin="3,8,3,3" FontWeight="Bold" Text="Pictures, rarity and tech" TextWrapping="Wrap" />
                     <Button Margin="3,2" Content="Get from my game..."
                             IsEnabled="{Binding Path=Icons.CanImport, Mode=OneWay}"
-                            ToolTip="Optional. Reads the item pictures from your own PC game and keeps small copies on this PC. The game folder is only read."
+                            ToolTip="Optional. Reads the pictures, rarity and tech type of the items from your own PC game and keeps them on this PC. The game folder is only read."
                             cal:Message.Attach="[Event Click] = [Action ImportIcons]" />
                     <TextBlock Margin="3" TextWrapping="Wrap" FontSize="11" Text="{Binding Path=Icons.Status, Mode=OneWay}" />
                 </StackPanel>

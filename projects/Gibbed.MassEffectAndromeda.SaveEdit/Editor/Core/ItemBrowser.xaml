@@ -74,13 +74,13 @@
                       ItemsSource="{Binding Path=Slots, Mode=OneWay}"
                       SelectedItem="{Binding Path=SelectedSlot}" />
             <TextBox AutomationProperties.Name="Search" Margin="3" Tag="Search" VerticalContentAlignment="Center"
-                     ToolTip="Type words from the name, kind, slot or category, e.g. 'shotgun disciple', 'armor chest' or 'rare salvage'"
+                     ToolTip="Type words from the name, kind, slot or category, e.g. 'shotgun disciple', 'armor chest', 'rare salvage' or 'remnant rifle'"
                      Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
         </DockPanel>
         <ContentPresenter x:Name="FooterHost" DockPanel.Dock="Bottom" />
         <WrapPanel DockPanel.Dock="Bottom" Margin="0,2">
             <TextBlock Margin="3,0" VerticalAlignment="Center" Text="Color items by:" />
-            <ComboBox AutomationProperties.Name="Color items by" Margin="3,0,8,0" Width="75"
+            <ComboBox AutomationProperties.Name="Color items by" Margin="3,0,8,0" Width="100"
                       ItemsSource="{Binding Path=Colors.Options, Mode=OneWay}"
                       SelectedItem="{Binding Path=Colors.SelectedOption}" />
             <ItemsControl Focusable="False" VerticalAlignment="Center"
@@ -131,6 +131,8 @@
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Name" Width="2*" SortMemberPath="Title" Binding="{Binding Path=Title, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
                 <DataGridTemplateColumn Header="Kind" Width="105" SortMemberPath="Group.Kind" CellTemplate="{StaticResource Kind}" />
+                <DataGridTextColumn Header="Tech" Width="78" Visibility="{Binding Source={x:Static editing:GameItemInfo.Instance}, Path=Visibility, Mode=OneWay}"
+                                    Binding="{Binding Path=Tech, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
                 <DataGridTemplateColumn x:Name="RanksColumn" Header="Rank / rarity" Width="95" SortMemberPath="Group.Badge" />
                 <DataGridTemplateColumn x:Name="YoursColumn" Header="Yours" Width="125" SortMemberPath="OwnedText" />
                 <DataGridTemplateColumn x:Name="ActionColumn" Header="" Width="Auto" Visibility="Collapsed" CanUserSort="False" />

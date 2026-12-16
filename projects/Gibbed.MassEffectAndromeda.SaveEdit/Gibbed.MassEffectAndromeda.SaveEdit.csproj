@@ -229,6 +229,7 @@
       <DependentUpon>AddItemsView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Editor\Core\AddItemsViewModel.cs" />
+    <Compile Include="Editing\GameItemInfo.cs" />
     <Compile Include="Editing\ItemColors.cs" />
     <Compile Include="Editor\Core\ItemBrowser.xaml.cs">
       <DependentUpon>ItemBrowser.xaml</DependentUpon>

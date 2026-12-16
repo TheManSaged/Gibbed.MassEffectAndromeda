@@ -147,6 +147,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             this._Index = null;
             this._Images.Clear();
             this.Refresh();
+            GameItemInfo.Instance.Reload();
         }
 
         public static string FindGame()
@@ -173,13 +174,13 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             {
                 return;
             }
-            this.SetStatus(true, "Reading the icons from your game. This takes a minute or two; you can keep working.");
+            this.SetStatus(true, "Reading pictures, rarity and tech from your game. This takes a minute or two; you can keep working.");
             Task.Factory.StartNew(() => RunTool(gameDirectory))
                 .ContinueWith(
                     t =>
                     {
                         this.Reload();
-                        this.SetStatus(false, t.IsFaulted == true ? "The icons couldn't be read: " + t.Exception.InnerException.Message : t.Result);
+                        this.SetStatus(false, t.IsFaulted == true ? "Your game couldn't be read: " + t.Exception.InnerException.Message : t.Result);
                     },
                     TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -204,7 +205,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
                     last = line.Trim().Length > 0 ? line.Trim() : last;
                 }
                 process.WaitForExit();
-                return process.ExitCode == 0 ? "Done: " + last : "The icons couldn't be read: " + last;
+                return process.ExitCode == 0 ? "Done: " + last : "Your game couldn't be read: " + last;
             }
         }
 
