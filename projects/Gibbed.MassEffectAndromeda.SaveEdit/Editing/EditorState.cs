@@ -622,7 +622,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
 
             if (before == null)
             {
-                if (gear.Mods.Count > 0 || gear.AugmentationItemHashes.Count > 0)
+                if (gear.Mods.Any(m => m.Value != null) || gear.AugmentationItemHashes.Count > 0)
                 {
                     leftOut.Add(Describe(after) + ": its mods and augmentations (the item itself is in the recipe)");
                 }

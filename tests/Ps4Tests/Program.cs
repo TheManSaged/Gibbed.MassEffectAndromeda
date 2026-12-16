@@ -727,7 +727,8 @@ namespace Ps4Tests
         }
 
 
-        // rewrite <file or folder>...  (reads every save and writes it again in memory; it must come out identical)
+        // rewrite <file or folder>...  (reads every save and writes it again in memory, plainly and the way the editor's Save
+        // does it, with every squad member and item decoded; both must come out identical)
         private static int Rewrite(string[] paths)
         {
             int same = 0, fail = 0;
@@ -744,6 +745,14 @@ namespace Ps4Tests
                     if (written.SequenceEqual(bytes) == false)
                         error = string.Format("different: {0} -> {1} bytes, first at {2}, save version {3}", bytes.Length, written.Length,
                             Enumerable.Range(0, Math.Min(bytes.Length, written.Length)).FirstOrDefault(i => bytes[i] != written[i]), save.Data.SaveVersion);
+                    if (error == null)
+                    {
+                        EditorExport(save, null);
+                        if (save.IsPs4) written = save.SerializePs4();
+                        else using (var output = new MemoryStream()) { save.Serialize(output); written = output.ToArray(); }
+                        if (written.SequenceEqual(bytes) == false)
+                            error = string.Format("different after the editor's Save: {0} -> {1} bytes", bytes.Length, written.Length);
+                    }
                 }
                 catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
                 if (error == null) same++;

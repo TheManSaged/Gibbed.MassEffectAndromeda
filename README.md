@@ -55,7 +55,7 @@ Only adding items has been tested in the game so far.
 - **Plot items and research** are not offered for adding, because they can confuse quests and the research screen.
 - **Single-player only.** Don't use this on anything connected to multiplayer.
 - **Beta.** Tested only on game 1.10 / save version 22, on a few saves. Other versions may not load or may break.
-- Saving rewrites the inventory section of the save in a different (but valid) encoding. That is expected; the editor shows the same data after reloading.
+- Opening a save and saving it without changes gives back exactly the same file. Versions up to `v1.0.0-ps4-beta` did not: they dropped empty mod slots on weapons and armor, which could move a mod to another slot.
 
 ## Building from source
 

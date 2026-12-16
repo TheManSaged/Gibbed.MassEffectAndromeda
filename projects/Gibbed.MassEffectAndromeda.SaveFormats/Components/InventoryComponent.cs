@@ -104,6 +104,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
             var unknown1 = reader.ReadUInt32();
             var partitionName = reader.ReadString();
 
+            var storedName = partitionName;
             ItemDefinition itemDefinition;
             partitionName = partitionName.ToLowerInvariant();
             if (InfoManager.Items.TryGetValue(partitionName, out itemDefinition) == false)
@@ -114,6 +115,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
             var itemData = ItemDataFactory.Create(itemDefinition.Type);
             itemData.Unknown1 = unknown1;
             itemData.PartitionName = partitionName;
+            itemData.StoredName = storedName; // MODIFIED
             itemData.Definition = itemDefinition;
             itemData.Read(reader, version);
             return itemData;
@@ -122,7 +124,11 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Components
         public static void WriteItemData(IBitWriter writer, ItemData itemData)
         {
             writer.WriteUInt32(itemData.Unknown1);
-            writer.WriteString(itemData.PartitionName);
+            // MODIFIED: written the way it was read, unless it is another item now.
+            writer.WriteString(
+                string.Equals(itemData.StoredName, itemData.PartitionName, StringComparison.OrdinalIgnoreCase) == true
+                    ? itemData.StoredName
+                    : itemData.PartitionName);
             itemData.Write(writer);
         }
     }

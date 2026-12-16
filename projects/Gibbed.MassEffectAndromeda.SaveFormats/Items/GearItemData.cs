@@ -54,6 +54,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             }
         }
 
+        /// <summary>One for every slot. An empty slot is 0 and null.</summary>
         [JsonProperty("mods")]
         public List<KeyValuePair<uint, ItemData>> Mods
         {
@@ -95,6 +96,12 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
                         var modItem = Components.InventoryComponent.ReadItemData(reader, version);
                         reader.PopFrameLength();
                         this._Mods.Add(new KeyValuePair<uint, ItemData>(modId, modItem));
+                    }
+                    else
+                    {
+                        // MODIFIED: an empty slot. The original left it out, so writing the item again lost the slot
+                        // and moved the mods after it.
+                        this._Mods.Add(new KeyValuePair<uint, ItemData>(0, null));
                     }
                 }
                 else
@@ -155,6 +162,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             {
                 Unknown1 = this.Unknown1,
                 PartitionName = this.PartitionName,
+                StoredName = this.StoredName, // MODIFIED
                 Definition = this.Definition,
                 Quantity = this.Quantity,
                 IsNew = this.IsNew,
@@ -164,7 +172,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             };
             foreach (var kv in this._Mods)
             {
-                instance.Mods.Add(new KeyValuePair<uint, ItemData>(kv.Key, (ItemData)kv.Value.Clone()));
+                instance.Mods.Add(new KeyValuePair<uint, ItemData>(
+                                      kv.Key, kv.Value == null ? null : (ItemData)kv.Value.Clone())); // MODIFIED: empty slots
             }
             instance.AugmentationItemHashes.AddRange(this.AugmentationItemHashes);
             return instance;

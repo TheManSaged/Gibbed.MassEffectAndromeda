@@ -112,6 +112,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             {
                 Unknown1 = this.Unknown1,
                 PartitionName = this.PartitionName,
+                StoredName = this.StoredName, // MODIFIED
                 Definition = this.Definition,
                 Quantity = this.Quantity,
                 IsNew = this.IsNew,
@@ -125,7 +126,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             };
             foreach (var kv in this.Mods)
             {
-                instance.Mods.Add(new KeyValuePair<uint, ItemData>(kv.Key, (ItemData)kv.Value.Clone()));
+                instance.Mods.Add(new KeyValuePair<uint, ItemData>(
+                                      kv.Key, kv.Value == null ? null : (ItemData)kv.Value.Clone())); // MODIFIED: empty slots
             }
             instance.AugmentationItemHashes.AddRange(this.AugmentationItemHashes);
             return instance;
