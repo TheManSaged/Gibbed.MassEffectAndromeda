@@ -30,25 +30,35 @@
              xmlns:cal="http://www.caliburnproject.org"
              xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
              xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
-             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
+             xmlns:core="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Core"
              mc:Ignorable="d"
              d:DesignHeight="450"
              d:DesignWidth="880">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-        <Style x:Key="Wrapped" TargetType="{x:Type TextBlock}">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="WrappedMuted" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Wrapped}">
-            <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Gibbed.MassEffectAndromeda.SaveEdit;component/Editor/Core/ItemListResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate x:Key="RowYours">
+                <Grid VerticalAlignment="Center">
+                    <ContentControl x:Name="Ranks" Focusable="False" Content="{Binding Mode=OneWay}" ContentTemplate="{StaticResource OwnedBadges}" />
+                    <TextBlock x:Name="Text" Margin="3,0" VerticalAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed"
+                               Text="{Binding Path=OwnedText, Mode=OneWay}" />
+                </Grid>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Path=HasOwnedBadges, Mode=OneWay}" Value="False">
+                        <Setter TargetName="Ranks" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="Text" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
-    <DockPanel Margin="3">
-        <TextBlock DockPanel.Dock="Bottom" Margin="3,0,3,3" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Muted}"
-                   Text="Not listed on purpose: plot items (except the Remnant Decryption Key), research projects, powers and skills, multiplayer and unfinished items." />
-        <DockPanel DockPanel.Dock="Left" Width="170" Margin="0,0,6,0">
-            <StackPanel DockPanel.Dock="Bottom">
+    <core:ItemBrowser RanksTemplate="{StaticResource AvailableBadge}"
+                      YoursTemplate="{StaticResource RowYours}"
+                      Note="Not listed on purpose: plot items (except the Remnant Decryption Key), research projects, powers and skills, multiplayer and unfinished items.">
+        <core:ItemBrowser.Side>
+            <StackPanel>
                 <TextBlock Margin="3,6,3,3" FontWeight="Bold" Text="Presets" />
                 <Button Margin="3,2" Content="Max all minerals"
                         ToolTip="Raises every mineral to 1,000,000. Higher amounts stay as they are. Seen in real PC saves; not confirmed on PS4 yet."
@@ -71,97 +81,45 @@
                     <TextBlock Margin="3" TextWrapping="Wrap" FontSize="11" Text="{Binding Path=Icons.Status, Mode=OneWay}" />
                 </StackPanel>
             </StackPanel>
-            <ListBox ItemsSource="{Binding Path=Categories}"
-                     SelectedItem="{Binding Path=SelectedCategory}"
-                     DisplayMemberPath="Text" />
-        </DockPanel>
-        <DockPanel DockPanel.Dock="Top">
-            <Label DockPanel.Dock="Left" VerticalAlignment="Center" Content="Search all categories:" />
-            <TextBlock DockPanel.Dock="Right" Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=RowsText, Mode=OneWay}" />
-            <TextBox AutomationProperties.Name="Search" Margin="3" Tag="Search" VerticalContentAlignment="Center"
-                     ToolTip="Type words from the name, kind or category, e.g. 'shotgun disciple' or 'rare salvage'"
-                     Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
-        </DockPanel>
-        <Border DockPanel.Dock="Bottom" Margin="0,3" Padding="3" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
-            <StackPanel>
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Margin="3" FontWeight="Bold" Content="Add to changes"
-                            IsEnabled="{Binding Path=CanAdd, Mode=OneWay}"
-                            cal:Message.Attach="[Event Click] = [Action Add]" />
-                    <se:RiskMark DockPanel.Dock="Right" Info="{Binding Path=Risk, Mode=OneWay}" />
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Orientation="Horizontal"
-                                    Visibility="{Binding Path=HasRanks, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                            <Label VerticalAlignment="Center" Content="Rank:" />
-                            <ComboBox AutomationProperties.Name="Rank" Margin="3" MinWidth="110" VerticalContentAlignment="Center"
-                                      ItemsSource="{Binding Path=Variants, Mode=OneWay}"
-                                      SelectedItem="{Binding Path=SelectedVariant}" />
+        </core:ItemBrowser.Side>
+        <core:ItemBrowser.Footer>
+            <Border Margin="0,3" Padding="3" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Margin="3" FontWeight="Bold" Content="Add to changes"
+                                IsEnabled="{Binding Path=CanAdd, Mode=OneWay}"
+                                cal:Message.Attach="[Event Click] = [Action Add]" />
+                        <se:RiskMark DockPanel.Dock="Right" Info="{Binding Path=Risk, Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal"
+                                        Visibility="{Binding Path=HasRanks, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <Label VerticalAlignment="Center" Content="Rank:" />
+                                <ComboBox AutomationProperties.Name="Rank" Margin="3" MinWidth="110" VerticalContentAlignment="Center"
+                                          ItemsSource="{Binding Path=Variants, Mode=OneWay}"
+                                          SelectedItem="{Binding Path=SelectedVariant}"
+                                          ItemTemplate="{StaticResource RankItem}" />
+                            </StackPanel>
+                            <Label VerticalAlignment="Center" Content="{Binding Path=AmountLabel, Mode=OneWay}" />
+                            <xctk:IntegerUpDown AutomationProperties.Name="Amount" Margin="3" Width="100" Minimum="1"
+                                                Maximum="{Binding Path=MaximumAmount, Mode=OneWay}"
+                                                Value="{Binding Path=Amount, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=Preview, Mode=OneWay}" />
                         </StackPanel>
-                        <Label VerticalAlignment="Center" Content="{Binding Path=AmountLabel, Mode=OneWay}" />
-                        <xctk:IntegerUpDown AutomationProperties.Name="Amount" Margin="3" Width="100" Minimum="1"
-                                            Maximum="{Binding Path=MaximumAmount, Mode=OneWay}"
-                                            Value="{Binding Path=Amount, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=Preview, Mode=OneWay}" />
-                    </StackPanel>
-                </DockPanel>
-                <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}" Text="{Binding Path=Note, Mode=OneWay}">
-                    <TextBlock.Style>
-                        <Style TargetType="{x:Type TextBlock}">
-                            <Style.Triggers>
-                                <Trigger Property="Text" Value="">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=Status, Mode=OneWay}" />
-            </StackPanel>
-        </Border>
-        <DataGrid ItemsSource="{Binding Path=Rows}"
-                  SelectedItem="{Binding Path=SelectedRow}"
-                  SelectionMode="Single"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserAddRows="False"
-                  HeadersVisibility="Column"
-                  GridLinesVisibility="Horizontal"
-                  HorizontalGridLinesBrush="{DynamicResource Theme.Border}">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Header="" Width="Auto" Visibility="{Binding Source={x:Static editing:ItemIcons.Instance}, Path=Visibility, Mode=OneWay}">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Width="36" Height="28" Margin="1" CornerRadius="3" Background="#2B2D30">
-                                <Image Stretch="Uniform" Source="{Binding Path=Icon, Mode=OneWay}" />
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Name" Width="2*" Binding="{Binding Path=Group.Name, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
-                <DataGridTextColumn Header="Kind" Width="105" Binding="{Binding Path=Group.Kind, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
-                <DataGridTemplateColumn Header="Rank / rarity" Width="85" SortMemberPath="Group.Badge">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border x:Name="Badge" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,1" Padding="6,0" CornerRadius="3" Background="SlateGray">
-                                <TextBlock Foreground="White" Text="{Binding Path=Group.Badge, Mode=OneWay}" />
-                            </Border>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="">
-                                    <Setter TargetName="Badge" Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="Rare">
-                                    <Setter TargetName="Badge" Property="Background" Value="RoyalBlue" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Path=Group.Badge, Mode=OneWay}" Value="Very rare">
-                                    <Setter TargetName="Badge" Property="Background" Value="DarkOrchid" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Yours" Width="115" Binding="{Binding Path=OwnedText, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
-                <DataGridTextColumn Header="Internal name" Width="1.4*" Binding="{Binding Path=Group.InternalName, Mode=OneWay}" ElementStyle="{StaticResource WrappedMuted}" />
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+                    </DockPanel>
+                    <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}" Text="{Binding Path=Note, Mode=OneWay}">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=Status, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+        </core:ItemBrowser.Footer>
+    </core:ItemBrowser>
 </UserControl>

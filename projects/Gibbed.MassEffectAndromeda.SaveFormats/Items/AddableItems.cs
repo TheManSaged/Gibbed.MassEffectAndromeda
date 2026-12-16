@@ -73,6 +73,17 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
         {
             public string Name { get; internal set; }
 
+            /// <summary>The name with the armor slot and whatever else tells it apart. Different for every group.</summary>
+            public string Label { get; internal set; }
+
+            public ArmorSlot Slot { get; internal set; }
+
+            /// <summary>The same for all pieces of an armor set, to list them together. The name for everything else.</summary>
+            public string SetName { get; internal set; }
+
+            /// <summary>Armor the game data also has without a rank.</summary>
+            public bool IsTemplate { get; internal set; }
+
             /// <summary>For example "Shotgun" or "Helmet".</summary>
             public string Kind { get; internal set; }
             public ItemCategory Category { get; internal set; }
@@ -107,6 +118,17 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
         private static readonly Regex _HiddenPathRegex =
             new Regex(@"placeholder|multiplayer|/orbit/|/characters/kits/|^dev/|^qa/|/marketing/|/test|startingmod|_cine_|/mp_|_mp(_|$)",
                       RegexOptions.CultureInvariant);
+
+        private static readonly Regex _SetRegex =
+            new Regex(@"/gear_(arms|chest|legs|helmet|full)_(?<set>.+?)(_\d{2})?$", RegexOptions.CultureInvariant);
+
+        private static readonly Lazy<Groups> _Groups = new Lazy<Groups>(CreateGroups);
+
+        private sealed class Groups
+        {
+            public List<Group> Offered;
+            public Dictionary<string, Group> ByItem;
+        }
 
         private static readonly Regex _VariantRegex =
             new Regex(@"_(detonator|teamdefense|vampire)_\d{2}$", RegexOptions.CultureInvariant);
@@ -221,60 +243,136 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
                    _HiddenItems.Contains(name) == false;
         }
 
+        /// <summary>The groups offered for adding.</summary>
         public static List<Group> GetGroups()
         {
-            var groups = new Dictionary<string, List<Variant>>();
-            foreach (var kv in GameInfo.InfoManager.Items.Items)
-            {
-                if (IsOffered(kv.Key, kv.Value) == false)
-                {
-                    continue;
-                }
+            return _Groups.Value.Offered;
+        }
 
+        /// <summary>The group of any item, also of items that aren't offered.</summary>
+        public static Group GetGroup(string partitionName, GameInfo.ItemDefinition definition)
+        {
+            Group group;
+            if (_Groups.Value.ByItem.TryGetValue(partitionName, out group) == false)
+            {
+                group = CreateGroup(new List<Variant>() { CreateVariant(partitionName, definition) });
+                group.Label = ItemLabels.GetLabel(partitionName, definition);
+            }
+            return group;
+        }
+
+        /// <summary>The label with only some of the names the group has in its different ranks.</summary>
+        public static string GetLabel(Group group, IEnumerable<string> names)
+        {
+            var first = group.Variants[0];
+            var all = group.Variants.Select(v => v.Definition.Name).Distinct().ToList();
+            var chosen = all.Where(n => string.IsNullOrEmpty(n) == false && names.Contains(n) == true).ToList();
+            return chosen.Count == 0 || chosen.Count == all.Count
+                       ? group.Label
+                       : ItemLabels.CreateLabel(first.PartitionName, first.Definition, 0, string.Join(" / ", chosen));
+        }
+        private static Variant CreateVariant(string partitionName, GameInfo.ItemDefinition definition)
+        {
+            return new Variant()
+            {
+                PartitionName = partitionName,
+                Definition = definition,
+                Rank = IsRanked(partitionName, definition) == true
+                           ? int.Parse(_RankRegex.Match(partitionName).Groups["rank"].Value, CultureInfo.InvariantCulture)
+                           : 0,
+            };
+        }
+
+        private static bool IsRanked(string partitionName, GameInfo.ItemDefinition definition)
+        {
+            var category = GetCategory(partitionName, definition);
+            return (category == ItemCategory.Weapons || category == ItemCategory.Armor || category == ItemCategory.Mods ||
+                    category == ItemCategory.Research) &&
+                   _RankRegex.IsMatch(partitionName) == true;
+        }
+
+        private static Groups CreateGroups()
+        {
+            var items = GameInfo.InfoManager.Items.Items.ToList();
+            var offered = CreateGroups(items.Where(kv => IsOffered(kv.Key, kv.Value) == true), true);
+            var listed = new HashSet<string>(offered.SelectMany(g => g.Variants).Select(v => v.PartitionName));
+            var others = CreateGroups(items.Where(kv => listed.Contains(kv.Key) == false), false);
+
+            var all = offered.Concat(others).ToList();
+            var labels = ItemLabels.MakeUnique(all.Select(g => new ItemLabels.Entry()
+            {
+                Key = g.Variants[0].PartitionName,
+                Label = g.Label,
+                ShortName = g.InternalName,
+                IsPreferred = listed.Contains(g.Variants[0].PartitionName),
+            }));
+            foreach (var group in all)
+            {
+                group.Label = labels[group.Variants[0].PartitionName];
+            }
+
+            // Higher ranks and armor without a rank can have another name, so the set is called like its first rank.
+            foreach (var set in all.Where(g => g.Category == ItemCategory.Armor)
+                                   .GroupBy(g => _SetRegex.Match(g.Variants[0].PartitionName).Groups["set"].Value)
+                                   .Where(s => s.Key.Length > 0))
+            {
+                var name = set.OrderBy(g => g.IsTemplate).ThenBy(g => g.Slot).First().Variants[0].Definition.Name;
+                foreach (var group in set.Where(g => string.IsNullOrEmpty(name) == false))
+                {
+                    group.SetName = name.Replace(" ARMOR", "").Replace(" HELMET", "");
+                }
+            }
+
+            return new Groups()
+            {
+                Offered = offered.OrderBy(g => g.Category)
+                                 .ThenBy(g => g.SetName, StringComparer.OrdinalIgnoreCase)
+                                 .ThenBy(g => g.Slot)
+                                 .ThenBy(g => g.IsTemplate)
+                                 .ThenBy(g => g.Label, StringComparer.OrdinalIgnoreCase)
+                                 .ToList(),
+                ByItem = all.SelectMany(g => g.Variants.Select(v => new { v.PartitionName, Group = g }))
+                            .ToDictionary(x => x.PartitionName, x => x.Group),
+            };
+        }
+
+        private static List<Group> CreateGroups(IEnumerable<KeyValuePair<string, GameInfo.ItemDefinition>> items, bool isOffered)
+        {
+            var groups = new Dictionary<string, List<Variant>>();
+            foreach (var kv in items)
+            {
+                var variant = CreateVariant(kv.Key, kv.Value);
                 var match = _RankRegex.Match(kv.Key);
-                var isRanked = match.Success == true &&
-                               (GetCategory(kv.Key, kv.Value) == ItemCategory.Weapons ||
-                                GetCategory(kv.Key, kv.Value) == ItemCategory.Armor ||
-                                GetCategory(kv.Key, kv.Value) == ItemCategory.Mods);
-                var key = isRanked == true
-                              ? match.Groups["prefix"].Value + "|" + match.Groups["letter"].Value
+                var key = variant.Rank > 0
+                              ? match.Groups["prefix"].Value + "|" + match.Groups["letter"].Value + "|" + kv.Value.Type
                               : kv.Key;
                 List<Variant> variants;
                 if (groups.TryGetValue(key, out variants) == false)
                 {
                     groups[key] = variants = new List<Variant>();
                 }
-                variants.Add(new Variant()
-                {
-                    PartitionName = kv.Key,
-                    Definition = kv.Value,
-                    Rank = isRanked == true ? int.Parse(match.Groups["rank"].Value, CultureInfo.InvariantCulture) : 0,
-                });
+                variants.Add(variant);
             }
 
-            var result = new List<Group>();
-            foreach (var kv in groups)
-            {
-                // An item without a rank next to ranked ones with the same name is only their template.
-                if (kv.Value[0].Rank == 0 && groups.ContainsKey(kv.Key + "|") == true)
-                {
-                    continue;
-                }
-                result.Add(CreateGroup(kv.Value));
-            }
-            return result.OrderBy(g => g.Category)
-                         .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
-                         .ThenBy(g => g.InternalName, StringComparer.Ordinal)
+            // A weapon or mod without a rank next to ranked ones with the same name is only their template. Armor like
+            // that is listed, and says that it has no rank.
+            return groups.Where(kv => isOffered == false || kv.Value[0].Rank > 0 ||
+                                      kv.Value[0].Definition.Type == ItemType.Gear ||
+                                      ItemLabels.IsTemplate(kv.Key, kv.Value[0].Definition) == false)
+                         .Select(kv => CreateGroup(kv.Value))
                          .ToList();
         }
-
         private static Group CreateGroup(List<Variant> variants)
         {
             variants = variants.OrderBy(v => v.Rank).ToList();
             var first = variants[0];
 
             // Some armor has another name for higher ranks.
-            var names = variants.Select(v => v.Definition.Name).Distinct().ToList();
+            var names = variants.Select(v => string.IsNullOrEmpty(v.Definition.Name) == true
+                                              ? ItemLabels.GetShortName(v.PartitionName)
+                                              : v.Definition.Name)
+                                .Distinct()
+                                .ToList();
             foreach (var variant in variants)
             {
                 variant.Label = variant.Rank == 0
@@ -292,10 +390,18 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
                                (match.Groups["letter"].Length > 0 ? " (" + match.Groups["letter"].Value + ")" : "");
             }
 
-            var itemClass = ItemDataFactory.Create(first.Definition.Type).GetType();
+            // Space tools are in the game data, but can't be in an inventory.
+            var itemClass = first.Definition.Type == ItemType.SpaceTool
+                                ? null
+                                : ItemDataFactory.Create(first.Definition.Type).GetType();
+            var name = string.Join(" / ", names);
             return new Group()
             {
-                Name = string.Join(" / ", names),
+                Name = name,
+                Label = ItemLabels.CreateLabel(first.PartitionName, first.Definition, 0, name),
+                Slot = ItemLabels.GetSlot(first.PartitionName, first.Definition),
+                SetName = name,
+                IsTemplate = ItemLabels.IsTemplate(first.PartitionName, first.Definition),
                 Kind = GetKind(first.PartitionName, first.Definition),
                 Category = GetCategory(first.PartitionName, first.Definition),
                 Badge = GetBadge(variants),
@@ -316,6 +422,11 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
                 var first = ItemCatalog.ToRoman(variants[0].Rank);
                 var last = ItemCatalog.ToRoman(variants[variants.Count - 1].Rank);
                 return first == last ? first : first + " - " + last;
+            }
+
+            if (ItemLabels.IsTemplate(variants[0].PartitionName, variants[0].Definition) == true)
+            {
+                return "No rank";
             }
 
             // The definitions have no rarity, but salvage has it in the name.
@@ -359,13 +470,8 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
 
                 case ItemType.Gear:
                 {
-                    return name.Contains("helmet") == true || name.Contains("/head/") == true
-                               ? "Helmet"
-                               : name.Contains("_chest_") == true
-                                     ? "Chest"
-                                     : name.Contains("_arms_") == true
-                                           ? "Arms"
-                                           : name.Contains("_legs_") == true ? "Legs" : "Full armor";
+                    var slot = ItemLabels.GetSlotName(ItemLabels.GetSlot(partitionName, definition));
+                    return slot.Length > 0 ? slot : "Armor";
                 }
 
                 case ItemType.AugmentationMaterial:

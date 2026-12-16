@@ -229,6 +229,16 @@
       <DependentUpon>AddItemsView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Editor\Core\AddItemsViewModel.cs" />
+    <Compile Include="Editing\ItemColors.cs" />
+    <Compile Include="Editor\Core\ItemBrowser.xaml.cs">
+      <DependentUpon>ItemBrowser.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\ItemListViewModel.cs" />
+    <Compile Include="Editor\Core\ItemRow.cs" />
+    <Compile Include="Editor\Core\OwnedItemsView.xaml.cs">
+      <DependentUpon>OwnedItemsView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Editor\Core\OwnedItemsViewModel.cs" />
     <Compile Include="Editor\Core\CopyFaceView.xaml.cs">
       <DependentUpon>CopyFaceView.xaml</DependentUpon>
     </Compile>
@@ -338,6 +348,18 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="ShellView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\ItemBrowser.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\ItemListResources.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Editor\Core\OwnedItemsView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

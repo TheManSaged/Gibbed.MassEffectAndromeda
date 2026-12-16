@@ -27,167 +27,22 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:cal="http://www.caliburnproject.org"
-             xmlns:cm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
-             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
-             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
              mc:Ignorable="d"
              d:DesignHeight="300"
              d:DesignWidth="300">
-    <UserControl.Resources>
-        <CollectionViewSource x:Key="ItemCollectionViewSource"
-                              Filter="OnFilter"
-                              Source="{Binding Path=Items}">
-            <CollectionViewSource.SortDescriptions>
-                <cm:SortDescription PropertyName="DisplayGroupOrder"
-                                    Direction="Ascending" />
-                <cm:SortDescription PropertyName="DisplayGroup"
-                                    Direction="Ascending" />
-                <cm:SortDescription PropertyName="DisplayName"
-                                    Direction="Ascending" />
-            </CollectionViewSource.SortDescriptions>
-            <CollectionViewSource.GroupDescriptions>
-                <PropertyGroupDescription PropertyName="DisplayGroup" />
-            </CollectionViewSource.GroupDescriptions>
-        </CollectionViewSource>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </UserControl.Resources>
-    <!-- MODIFIED: two pages, with search and categories. The original only had the list and the details. -->
+    <!-- MODIFIED: two pages with the same list. The original had a list of every item, and the details of one. -->
     <TabControl TabStripPlacement="Top" SelectedIndex="{Binding Path=SelectedPage}">
-    <TabItem Header="Your items">
-    <DockPanel LastChildFill="True">
-        <DockPanel DockPanel.Dock="Top">
-            <Label DockPanel.Dock="Left" VerticalAlignment="Center" Content="Search your items:" />
-            <ComboBox AutomationProperties.Name="Category" DockPanel.Dock="Right"
-                      Margin="3"
-                      Width="150"
-                      ItemsSource="{Binding Path=Categories}"
-                      SelectedItem="{Binding Path=SelectedCategory}"
-                      DisplayMemberPath="Text" />
-            <TextBox AutomationProperties.Name="Search" Margin="3"
-                     Tag="Search"
-                     VerticalContentAlignment="Center"
-                     ToolTip="Type words from the name or type, e.g. 'disciple' or 'research legs'"
-                     Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
-        </DockPanel>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.40*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <ListView Grid.Column="0"
-                      ItemsSource="{Binding Source={StaticResource ItemCollectionViewSource}}"
-                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                      SelectedValue="{Binding Path=SelectedItem}"
-                      SelectionMode="Single">
-                <cal:Message.Attach>
-                    [Shortcut Delete] = [Action DeleteSelectedItem];
-                    [Shortcut Control+D] = [Action DuplicateSelectedItem];
-                </cal:Message.Attach>
-                <ListView.GroupStyle>
-                    <GroupStyle>
-                        <GroupStyle.ContainerStyle>
-                            <Style TargetType="{x:Type GroupItem}">
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate>
-                                            <Expander IsExpanded="True">
-                                                <Expander.Header>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Name}"
-                                                                   FontSize="15"
-                                                                   FontWeight="Bold"
-                                                                   VerticalAlignment="Bottom" />
-                                                    </StackPanel>
-                                                </Expander.Header>
-                                                <ItemsPresenter />
-                                            </Expander>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </GroupStyle.ContainerStyle>
-                    </GroupStyle>
-                </ListView.GroupStyle>
-                <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="32" Height="24" Margin="0,0,6,0" CornerRadius="3" Background="#2B2D30"
-                                    Visibility="{Binding Source={x:Static editing:ItemIcons.Instance}, Path=Visibility, Mode=OneWay}">
-                                <Image Stretch="Uniform" Source="{Binding Path=Icon, Mode=OneWay}" />
-                            </Border>
-                            <TextBlock Text="{Binding Path=DisplayName}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-                <ListView.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem>
-                            <!--MenuItem.Icon>
-                                    <Image Source="..\Resources\fugue\document-copy.png"
-                                       Height="16" />
-                                </MenuItem.Icon-->
-                            <MenuItem.Header>Duplicate</MenuItem.Header>
-                            <MenuItem.InputGestureText>Ctrl+D</MenuItem.InputGestureText>
-                            <cal:Message.Attach>DuplicateSelectedItem</cal:Message.Attach>
-                        </MenuItem>
-                        <Separator />
-                        <MenuItem>
-                            <!--MenuItem.Icon>
-                                    <Image Source="..\Resources\fugue\document-delete.png"
-                                       Height="16" />
-                                </MenuItem.Icon-->
-                            <MenuItem.Header>Delete</MenuItem.Header>
-                            <MenuItem.InputGestureText>Delete</MenuItem.InputGestureText>
-                            <cal:Message.Attach>DeleteSelectedItem</cal:Message.Attach>
-                        </MenuItem>
-                    </ContextMenu>
-                </ListView.ContextMenu>
-            </ListView>
-            <GridSplitter Grid.Column="1"
-                          Width="4"
-                          ResizeBehavior="PreviousAndNext" />
-            <DockPanel Grid.Column="2"
-                       LastChildFill="True">
-                <!-- MODIFIED: Change rank (not part of Gibbed's original) -->
-                <Grid DockPanel.Dock="Top"
-                      Margin="3"
-                      Visibility="{Binding Path=SelectedItem.HasRanks, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.50*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Label Grid.Column="0"
-                           HorizontalContentAlignment="Right">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Rank:" />
-                            <se:RiskMark Info="{Binding Path=RankRisk, Mode=OneWay}" />
-                        </StackPanel>
-                    </Label>
-                    <ComboBox AutomationProperties.Name="Rank" Grid.Column="1"
-                              Margin="3"
-                              ToolTip="Changes the weapon/armor to another rank. Mods, augmentations and the item itself are kept."
-                              ItemsSource="{Binding Path=SelectedItem.RankOptions}"
-                              SelectedItem="{Binding Path=SelectedItem.SelectedRank}" />
-                </Grid>
-                <TextBlock DockPanel.Dock="Top" Margin="8" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}"
-                           Visibility="{Binding Path=ShowProtectedNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
-                           Text="Plot items, research, powers and skills are protected, because they are tied to the story and to your skill points. Turn on Advanced at the top to change them." />
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto">
-                    <ContentControl x:Name="SelectedItem"
-                                    IsEnabled="{Binding Path=CanEditSelectedItem, Mode=OneWay}" />
-                </ScrollViewer>
-            </DockPanel>
-        </Grid>
-    </DockPanel>
-    </TabItem>
-    <TabItem Header="Add items">
-        <ContentControl cal:View.Model="{Binding Path=AddItems}"
-                        IsTabStop="False"
-                        HorizontalContentAlignment="Stretch"
-                        VerticalContentAlignment="Stretch" />
-    </TabItem>
+        <TabItem Header="Your items">
+            <ContentControl cal:View.Model="{Binding Path=OwnedItems}"
+                            IsTabStop="False"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+        </TabItem>
+        <TabItem Header="Add items">
+            <ContentControl cal:View.Model="{Binding Path=AddItems}"
+                            IsTabStop="False"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+        </TabItem>
     </TabControl>
 </UserControl>

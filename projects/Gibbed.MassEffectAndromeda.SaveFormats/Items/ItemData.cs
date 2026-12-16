@@ -62,6 +62,11 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             }
         }
 
+        /// <summary>
+        /// MODIFIED: the name as it was read. Some names have capitals in a save, but not in the list of items.
+        /// </summary>
+        internal string StoredName { get; set; }
+
         public GameInfo.ItemDefinition Definition
         {
             get { return this._Definition; }
@@ -170,6 +175,7 @@ namespace Gibbed.MassEffectAndromeda.SaveFormats.Items
             {
                 Unknown1 = this.Unknown1,
                 PartitionName = this.PartitionName,
+                StoredName = this.StoredName, // MODIFIED
                 Definition = this.Definition,
                 Quantity = this.Quantity,
                 IsNew = this.IsNew,

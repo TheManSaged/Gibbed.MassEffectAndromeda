@@ -18,12 +18,14 @@ Only adding items has been tested in the game so far.
 
 - **Faces:** export, import, or copy a whole face from another PC or PS4 save.
 - **Add items:** categories, search, rank dropdown and presets. Plot items (except the Remnant Decryption Key), research, powers and multiplayer items aren't offered.
+- **Your items:** the same list as Add items, with one row per item and its ranks. Change amounts and ranks in the row, or open it to see every copy. Armor shows its slot, and ranks have colors.
 - **Safety:** automatic backups with restore, undo and redo, a review of all changes before saving, and a badge that shows whether the save is valid.
 - **Risk levels:** every edit is marked low, medium or high. High-risk edits need the Advanced switch.
 - **Difficulty (PC only):** changes it in the game's settings file, with a backup. It may affect the Unwavering trophy.
 - **Compare saves**, **recipes** (reuse your edits on another save), **Ctrl+K** search, a dark theme, and optional item pictures read from your own game.
 
 ![Home](docs/screenshots/home.png)
+![Your items](docs/screenshots/your_items.png)
 ![Add items](docs/screenshots/add_items.png)
 ![Faces](docs/screenshots/faces.png)
 ![Difficulty](docs/screenshots/difficulty.png)

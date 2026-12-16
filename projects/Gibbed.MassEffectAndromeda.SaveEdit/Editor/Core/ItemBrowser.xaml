@@ -1,0 +1,141 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<!-- The page for an ItemListViewModel. "Your items" and "Add items" only give it what differs. -->
+<UserControl x:Class="Gibbed.MassEffectAndromeda.SaveEdit.Core.ItemBrowser"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing"
+             mc:Ignorable="d"
+             d:DesignHeight="450"
+             d:DesignWidth="880">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Gibbed.MassEffectAndromeda.SaveEdit;component/Editor/Core/ItemListResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <DockPanel Margin="3">
+        <TextBlock x:Name="NoteText" DockPanel.Dock="Bottom" Margin="3,0,3,3" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Muted}" />
+        <DockPanel DockPanel.Dock="Left" Width="170" Margin="0,0,6,0">
+            <ContentPresenter x:Name="SideHost" DockPanel.Dock="Bottom" />
+            <ListBox AutomationProperties.Name="Categories" HorizontalContentAlignment="Stretch"
+                     ItemsSource="{Binding Path=Categories}"
+                     SelectedItem="{Binding Path=SelectedCategory}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel x:Name="Line">
+                            <TextBlock DockPanel.Dock="Right" Margin="6,0,2,0" Text="{Binding Path=Count, Mode=OneWay}" />
+                            <TextBlock Text="{Binding Path=Name, Mode=OneWay}" />
+                        </DockPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Path=IsEmpty, Mode=OneWay}" Value="True">
+                                <Setter TargetName="Line" Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Top">
+            <Label DockPanel.Dock="Left" VerticalAlignment="Center" Content="Search all categories:" />
+            <TextBlock DockPanel.Dock="Right" Margin="6,3" VerticalAlignment="Center" Text="{Binding Path=RowsText, Mode=OneWay}" />
+            <ComboBox DockPanel.Dock="Right" AutomationProperties.Name="Sort by" Margin="3" Width="115" VerticalContentAlignment="Center"
+                      ToolTip="Name: by category and name, armor by set, slot and rank. Rank: highest first. Slot: armor first."
+                      ItemsSource="{Binding Path=Sorts, Mode=OneWay}"
+                      SelectedItem="{Binding Path=SelectedSort}" />
+            <Label DockPanel.Dock="Right" VerticalAlignment="Center" Content="Sort by:" />
+            <ComboBox DockPanel.Dock="Right" AutomationProperties.Name="Armor slot" Margin="3" Width="105" VerticalContentAlignment="Center"
+                      Visibility="{Binding Path=HasSlots, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                      ItemsSource="{Binding Path=Slots, Mode=OneWay}"
+                      SelectedItem="{Binding Path=SelectedSlot}" />
+            <TextBox AutomationProperties.Name="Search" Margin="3" Tag="Search" VerticalContentAlignment="Center"
+                     ToolTip="Type words from the name, kind, slot or category, e.g. 'shotgun disciple', 'armor chest' or 'rare salvage'"
+                     Text="{Binding Path=Filter, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+        </DockPanel>
+        <ContentPresenter x:Name="FooterHost" DockPanel.Dock="Bottom" />
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,2">
+            <TextBlock Margin="3,0" VerticalAlignment="Center" Text="Color items by:" />
+            <ComboBox AutomationProperties.Name="Color items by" Margin="3,0,8,0" Width="75"
+                      ItemsSource="{Binding Path=Colors.Options, Mode=OneWay}"
+                      SelectedItem="{Binding Path=Colors.SelectedOption}" />
+            <ItemsControl Focusable="False" VerticalAlignment="Center"
+                          ItemsSource="{Binding Path=Colors.Legend, Mode=OneWay}"
+                          ItemsPanel="{StaticResource BadgePanel}"
+                          ItemTemplate="{StaticResource Badge}" />
+            <TextBlock Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.Muted}"
+                       Text="{Binding Path=Colors.LegendNote, Mode=OneWay}" />
+        </WrapPanel>
+        <DataGrid x:Name="Grid"
+                  AutomationProperties.Name="Items"
+                  ItemsSource="{Binding Path=Rows}"
+                  SelectedItem="{Binding Path=SelectedRow}"
+                  SelectionMode="Single"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  VirtualizingStackPanel.VirtualizationMode="Standard"
+                  HorizontalGridLinesBrush="{DynamicResource Theme.Border}"
+                  PreviewMouseWheel="OnGridMouseWheel">
+            <!-- RowDetailsVisibilityMode must not be set: it would win over this style. -->
+            <DataGrid.RowStyle>
+                <Style TargetType="{x:Type DataGridRow}">
+                    <Setter Property="DetailsVisibility" Value="{Binding Path=IsExpanded, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTemplateColumn x:Name="ExpandColumn" Header="" Width="24" Visibility="Collapsed" CanUserSort="False" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ToggleButton Style="{StaticResource ExpandButton}"
+                                          IsEnabled="{Binding Path=CanExpand, Mode=OneWay}"
+                                          IsChecked="{Binding Path=IsExpanded, UpdateSourceTrigger=PropertyChanged}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="" Width="Auto" Visibility="{Binding Source={x:Static editing:ItemIcons.Instance}, Path=Visibility, Mode=OneWay}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Width="36" Height="28" Margin="1" CornerRadius="3" Background="#2B2D30">
+                                <Image Stretch="Uniform" Source="{Binding Path=Icon, Mode=OneWay}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Name" Width="2*" SortMemberPath="Title" Binding="{Binding Path=Title, Mode=OneWay}" ElementStyle="{StaticResource Wrapped}" />
+                <DataGridTemplateColumn Header="Kind" Width="105" SortMemberPath="Group.Kind" CellTemplate="{StaticResource Kind}" />
+                <DataGridTemplateColumn x:Name="RanksColumn" Header="Rank / rarity" Width="95" SortMemberPath="Group.Badge" />
+                <DataGridTemplateColumn x:Name="YoursColumn" Header="Yours" Width="125" SortMemberPath="OwnedText" />
+                <DataGridTemplateColumn x:Name="ActionColumn" Header="" Width="Auto" Visibility="Collapsed" CanUserSort="False" />
+                <DataGridTextColumn Header="Internal name" Width="1.2*" Binding="{Binding Path=Group.InternalName, Mode=OneWay}" ElementStyle="{StaticResource WrappedMuted}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

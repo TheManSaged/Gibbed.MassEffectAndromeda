@@ -1,0 +1,144 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<!-- Parts of the rows in "Your items" and "Add items". -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:editing="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Editing">
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <editing:RankBrushConverter x:Key="RankBrush" />
+
+    <Style x:Key="Wrapped" TargetType="{x:Type TextBlock}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="WrappedMuted" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Wrapped}">
+        <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
+    </Style>
+
+    <!-- A BadgeInfo -->
+    <DataTemplate x:Key="Badge">
+        <Border Margin="2,1" Padding="5,0" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource Theme.BadgeBorder}"
+                HorizontalAlignment="Left" VerticalAlignment="Center"
+                Background="{Binding Path=Background, Mode=OneWay}" ToolTip="{Binding Path=ToolTip, Mode=OneWay}">
+            <StackPanel>
+                <TextBlock Foreground="{Binding Path=Foreground, Mode=OneWay}" Text="{Binding Path=Text, Mode=OneWay}" />
+                <Border x:Name="Stripe" Height="3" Margin="0,0,0,2" Background="{Binding Path=Stripe, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Path=Stripe, Mode=OneWay}" Value="{x:Null}">
+                <Setter TargetName="Stripe" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="BadgePanel">
+        <WrapPanel />
+    </ItemsPanelTemplate>
+
+    <!-- The rest are for an ItemRow. The ranks an item comes in, or its rarity: -->
+    <DataTemplate x:Key="AvailableBadge">
+        <ContentControl Focusable="False" VerticalAlignment="Center"
+                        Content="{Binding Path=AvailableBadge, Mode=OneWay}"
+                        ContentTemplate="{StaticResource Badge}">
+            <ContentControl.Style>
+                <Style TargetType="{x:Type ContentControl}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Path=AvailableBadge, Mode=OneWay}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+    </DataTemplate>
+
+    <!-- "I x2" and "V x1": -->
+    <DataTemplate x:Key="OwnedBadges">
+        <ItemsControl Focusable="False" VerticalAlignment="Center"
+                      ItemsSource="{Binding Path=OwnedBadges, Mode=OneWay}"
+                      ItemsPanel="{StaticResource BadgePanel}"
+                      ItemTemplate="{StaticResource Badge}" />
+    </DataTemplate>
+
+    <!-- The kind, as a badge where it is an armor slot: -->
+    <DataTemplate x:Key="Kind">
+        <Border x:Name="Slot" HorizontalAlignment="Left" VerticalAlignment="Center" BorderThickness="0">
+            <TextBlock TextWrapping="Wrap" Text="{Binding Path=Group.Kind, Mode=OneWay}" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Path=HasSlot, Mode=OneWay}" Value="True">
+                <Setter TargetName="Slot" Property="BorderThickness" Value="1" />
+                <Setter TargetName="Slot" Property="BorderBrush" Value="{DynamicResource Theme.BadgeBorder}" />
+                <Setter TargetName="Slot" Property="CornerRadius" Value="8" />
+                <Setter TargetName="Slot" Property="Padding" Value="7,0" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- A rank in a list, for anything with a Rank: -->
+    <DataTemplate x:Key="RankItem">
+        <StackPanel Orientation="Horizontal">
+            <Border Width="11" Height="11" Margin="0,0,6,0" CornerRadius="2" BorderThickness="1"
+                    BorderBrush="{DynamicResource Theme.BadgeBorder}" VerticalAlignment="Center">
+                <Border.Background>
+                    <MultiBinding Converter="{StaticResource RankBrush}" Mode="OneWay">
+                        <Binding Path="Rank" Mode="OneWay" />
+                        <Binding Source="{x:Static editing:ItemColors.Instance}" Path="Mode" Mode="OneWay" />
+                    </MultiBinding>
+                </Border.Background>
+            </Border>
+            <TextBlock Text="{Binding Mode=OneWay}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- The arrow that shows the copies of an item: -->
+    <Style x:Key="ExpandButton" TargetType="{x:Type ToggleButton}">
+        <Setter Property="AutomationProperties.Name" Value="Show the copies" />
+        <Setter Property="ToolTip" Value="Show every copy" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border Width="20" Height="22" Background="Transparent">
+                        <Path x:Name="Arrow" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 0 0 L 5 4.5 L 0 9 Z"
+                              Fill="{DynamicResource Theme.Text}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Arrow" Property="Data" Value="M 0 0 L 9 0 L 4.5 5 Z" />
+                            <Setter Property="ToolTip" Value="Hide the copies" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Arrow" Property="Fill" Value="{DynamicResource Theme.Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

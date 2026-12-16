@@ -1,4 +1,4 @@
-/* Test harness for the PS4 modifications to Gibbed's SaveEdit.
+﻿/* Test harness for the PS4 modifications to Gibbed's SaveEdit.
  * MODIFIED BUILD: not part of Rick Gibbed's original source.
  * Uses the editor's own SaveFormats / GameInfo libraries.
  *
@@ -363,6 +363,23 @@ namespace Ps4Tests
             rule("no multiplayer characters or kits", offered.All(v => v.PartitionName.Contains("/characters/") == false));
             rule("no item twice", offered.Select(v => v.PartitionName).Distinct().Count() == offered.Count);
             rule("every ranked entry has different ranks", groups.All(g => g.Variants.Select(v => v.Rank).Distinct().Count() == g.Variants.Count));
+            // labels: what the editor shows must tell every two items apart
+            var labels = InfoManager.Items.Items.ToDictionary(x => x.Key, x => ItemLabels.GetLabel(x.Key, x.Value));
+            var same = labels.GroupBy(x => x.Value, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).ToList();
+            foreach (var s in same.Take(10)) Console.WriteLine("  same label: " + s.Key + ": " + string.Join(", ", s.Select(x => x.Key)));
+            rule("no two of " + labels.Count + " items have the same label", same.Count == 0 && labels.Values.All(x => string.IsNullOrEmpty(x) == false));
+            rule("no two entries have the same label", groups.Select(g => g.Label).Distinct(StringComparer.OrdinalIgnoreCase).Count() == groups.Count);
+            Func<string, string> label = name => labels[name];
+            rule("slot: " + label("game/items/gear/chest/gear_chest_andromeda_01"), label("game/items/gear/chest/gear_chest_andromeda_01") == "INITIATIVE ARMOR I (Chest)" && label("game/items/gear/arms/gear_arms_andromeda_01") == "INITIATIVE ARMOR I (Arms)" && label("game/items/gear/legs/gear_legs_andromeda_01") == "INITIATIVE ARMOR I (Legs)");
+            rule("a helmet needs no slot: " + label("game/items/gear/head/gear_helmet_andromeda_10"), label("game/items/gear/head/gear_helmet_andromeda_10") == "INITIATIVE SPEARPOINT HELMET X");
+            rule("without a rank: " + label("game/items/gear/chest/gear_chest_andromeda"), label("game/items/gear/chest/gear_chest_andromeda") == "INITIATIVE ARMOR (Chest, no rank)");
+            rule("rank from the path, not the tier: " + label("dlc/dlc_deluxe/weapons/shotguns/gun_shotgun_mws_pathfinderelite_07"), label("dlc/dlc_deluxe/weapons/shotguns/gun_shotgun_mws_pathfinderelite_07").EndsWith(" VII"));
+            rule("every armor piece has a slot", InfoManager.Items.Items.Where(x => x.Value.Type == ItemType.Gear && (AddableItems.IsOffered(x.Key, x.Value) || x.Key.Contains("helmet"))).All(x => ItemLabels.GetSlot(x.Key, x.Value) != ArmorSlot.None));
+            rule("armor without a rank is listed", groups.Count(g => g.IsTemplate) == InfoManager.Items.Items.Count(x => x.Value.Type == ItemType.Gear && AddableItems.IsOffered(x.Key, x.Value) && ItemLabels.IsTemplate(x.Key, x.Value)) && groups.Any(g => g.IsTemplate) && groups.Where(g => g.IsTemplate).All(g => g.Badge == "No rank"));
+            rule("all tier 100 entries are labelled", InfoManager.Items.Items.Where(x => x.Value.Tier == 100).All(x => labels[x.Key].Contains("no rank")));
+            rule("every item has a group", InfoManager.Items.Items.All(x => AddableItems.GetGroup(x.Key, x.Value).Variants.Any(v => v.PartitionName == x.Key)));
+            var armor = groups.Where(g => g.Category == ItemCategory.Armor).ToList();
+            rule("armor is listed by set, then slot", armor.Select(g => g.SetName).Where((x, i) => i == 0 || x != armor[i - 1].SetName).Count() == armor.Select(g => g.SetName).Distinct().Count() && armor.Skip(1).Where((g, i) => g.SetName == armor[i].SetName).Count() > 20 && armor.Skip(1).Select((g, i) => g.SetName != armor[i].SetName || g.Slot >= armor[i].Slot).All(x => x));
             foreach (var g in groups.GroupBy(x => x.Category)) Console.WriteLine("  {0}: {1} entries, {2} items; kinds: {3}", g.Key, g.Count(), g.Sum(x => x.Variants.Count), string.Join(", ", g.GroupBy(x => x.Kind).Select(x => x.Key + " " + x.Count())));
             ItemDefinition dd;
             InfoManager.Items.TryGetValue("game/weapons/shotguns/disciple/gun_shotgun_mws_disciple_07", out dd);
@@ -727,7 +744,8 @@ namespace Ps4Tests
         }
 
 
-        // rewrite <file or folder>...  (reads every save and writes it again in memory; it must come out identical)
+        // rewrite <file or folder>...  (reads every save and writes it again in memory, plainly and the way the editor's Save
+        // does it, with every squad member and item decoded; both must come out identical)
         private static int Rewrite(string[] paths)
         {
             int same = 0, fail = 0;
@@ -744,6 +762,14 @@ namespace Ps4Tests
                     if (written.SequenceEqual(bytes) == false)
                         error = string.Format("different: {0} -> {1} bytes, first at {2}, save version {3}", bytes.Length, written.Length,
                             Enumerable.Range(0, Math.Min(bytes.Length, written.Length)).FirstOrDefault(i => bytes[i] != written[i]), save.Data.SaveVersion);
+                    if (error == null)
+                    {
+                        EditorExport(save, null);
+                        if (save.IsPs4) written = save.SerializePs4();
+                        else using (var output = new MemoryStream()) { save.Serialize(output); written = output.ToArray(); }
+                        if (written.SequenceEqual(bytes) == false)
+                            error = string.Format("different after the editor's Save: {0} -> {1} bytes", bytes.Length, written.Length);
+                    }
                 }
                 catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
                 if (error == null) same++;

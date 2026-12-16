@@ -422,7 +422,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                 var row = addable;
                 yield return create(
                     "Add item",
-                    row.Group.Name,
+                    row.Group.Label,
                     row.Group.Kind,
                     () =>
                     {
@@ -790,7 +790,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit
                 this.SaveFile = saveFile;
                 this.OpenedPath = Path.GetFullPath(fileName);
                 this.LastSavedPath = null;
-                this.Inventory.AddItems.ClearStatus();
+                this.Inventory.ClearStatus();
                 this.Home.ClearStatus();
                 this.Tracker.Start();
                 this.MaybeSwitchToGeneral();

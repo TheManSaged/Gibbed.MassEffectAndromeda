@@ -261,7 +261,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
             this._UndoText = this.CanUndo == true ? "Undo (Ctrl+Z)\n" + this.Describe(this._Index - 1) : "Undo (Ctrl+Z)";
             this._RedoText = this.CanRedo == true ? "Redo (Ctrl+Y)\n" + this.Describe(this._Index) : "Redo (Ctrl+Y)";
             this.Refresh();
-            this._Shell.Inventory.AddItems.UpdateOwned();
+            this._Shell.Inventory.UpdateOwned();
         }
 
         // The step from one state to the next.

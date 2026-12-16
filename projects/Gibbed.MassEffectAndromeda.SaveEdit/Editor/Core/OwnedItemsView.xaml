@@ -1,0 +1,184 @@
+﻿<!--
+/* Copyright (c) 2017 Rick (rick 'at' gibbed 'dot' us)
+ * 
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ * 
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ * 
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would
+ *    be appreciated but is not required.
+ * 
+ * 2. Altered source versions must be plainly marked as such, and must not
+ *    be misrepresented as being the original software.
+ * 
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ */
+-->
+<!-- MODIFIED BUILD: new file, not part of Rick Gibbed's original source. -->
+<UserControl x:Class="Gibbed.MassEffectAndromeda.SaveEdit.Core.OwnedItemsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:cal="http://www.caliburnproject.org"
+             xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
+             xmlns:se="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit"
+             xmlns:core="clr-namespace:Gibbed.MassEffectAndromeda.SaveEdit.Core"
+             mc:Ignorable="d"
+             d:DesignHeight="450"
+             d:DesignWidth="880">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Gibbed.MassEffectAndromeda.SaveEdit;component/Editor/Core/ItemListResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- For one copy, an ItemViewModel. Without UpdateSourceTrigger, edits in a grid row can wait for its "commit". -->
+            <DataTemplate x:Key="RankEditor">
+                <StackPanel Orientation="Horizontal" IsEnabled="{Binding Path=CanChange, Mode=OneWay}">
+                    <ComboBox AutomationProperties.Name="Rank" Margin="2" Width="95" VerticalContentAlignment="Center"
+                              ToolTip="Changes the item to another rank. Mods, augmentations and the item itself are kept."
+                              ItemsSource="{Binding Path=RankOptions, Mode=OneWay}"
+                              SelectedItem="{Binding Path=SelectedRank, UpdateSourceTrigger=PropertyChanged}"
+                              ItemTemplate="{StaticResource RankItem}" />
+                    <se:RiskMark Info="{Binding Path=RankRisk, Mode=OneWay}" />
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="QuantityEditor">
+                <StackPanel Orientation="Horizontal" IsEnabled="{Binding Path=CanChange, Mode=OneWay}">
+                    <xctk:IntegerUpDown AutomationProperties.Name="Quantity" Margin="2" Width="95"
+                                        ToolTip="{Binding Path=QuantityRisk.Text, Mode=OneWay}"
+                                        Minimum="0" Maximum="2147483647" FormatString="N0"
+                                        Value="{Binding Path=Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                    <se:RiskMark Info="{Binding Path=QuantityRisk, Mode=OneWay}" />
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="NoEditor">
+                <TextBlock Margin="3,0" VerticalAlignment="Center" Text="1 copy" />
+            </DataTemplate>
+            <DataTemplate x:Key="RowRanks">
+                <ContentControl x:Name="Ranks" Focusable="False" VerticalAlignment="Center" Content="{Binding Mode=OneWay}"
+                                ContentTemplate="{StaticResource AvailableBadge}" />
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Path=HasOwnedBadges, Mode=OneWay}" Value="True">
+                        <Setter TargetName="Ranks" Property="ContentTemplate" Value="{StaticResource OwnedBadges}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+            <DataTemplate x:Key="RowYours">
+                <Grid VerticalAlignment="Center">
+                    <ContentControl x:Name="Editor" Focusable="False" Content="{Binding Path=Single, Mode=OneWay}"
+                                    ContentTemplate="{StaticResource NoEditor}" />
+                    <TextBlock x:Name="Copies" Margin="3,0" VerticalAlignment="Center" Visibility="Collapsed"
+                               Text="{Binding Path=CopiesText, Mode=OneWay}" />
+                </Grid>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Path=EditorKind, Mode=OneWay}" Value="Quantity">
+                        <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource QuantityEditor}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Path=EditorKind, Mode=OneWay}" Value="Rank">
+                        <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource RankEditor}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Path=EditorKind, Mode=OneWay}" Value="Copies">
+                        <Setter TargetName="Editor" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="Copies" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+            <DataTemplate x:Key="RowAction">
+                <Button x:Name="RemoveButton" DataContext="{Binding Path=Single, Mode=OneWay}" Padding="6,0" Margin="2,1" VerticalAlignment="Center" IsEnabled="{Binding Path=CanChange, Mode=OneWay, FallbackValue=False}"
+                        Content="Remove" ToolTip="Takes the item out. Ctrl+Z brings it back."
+                        cal:Message.Attach="[Event Click] = [Action Remove($dataContext)]" />
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Path=Single, Mode=OneWay}" Value="{x:Null}">
+                        <Setter TargetName="RemoveButton" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+            <DataTemplate x:Key="RowDetails">
+                <Border Margin="28,0,6,4" Padding="4,2" BorderThickness="1" BorderBrush="{DynamicResource Theme.Border}"
+                        Background="{DynamicResource Theme.Panel}">
+                    <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Path=Copies, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,1" Background="Transparent"
+                                               cal:Message.Attach="[Event PreviewMouseLeftButtonDown] = [Action Select($dataContext)];
+                                                                   [Event GotKeyboardFocus] = [Action Select($dataContext)]">
+                                        <Button DockPanel.Dock="Right" Padding="6,0" Margin="2,1" VerticalAlignment="Center" IsEnabled="{Binding Path=CanChange, Mode=OneWay, FallbackValue=False}" Content="Remove"
+                                                cal:Message.Attach="[Event Click] = [Action Remove($dataContext)]" />
+                                        <Button DockPanel.Dock="Right" Padding="6,0" Margin="2,1" VerticalAlignment="Center" IsEnabled="{Binding Path=CanChange, Mode=OneWay, FallbackValue=False}" Content="Duplicate"
+                                                cal:Message.Attach="[Event Click] = [Action Duplicate($dataContext)]" />
+                                        <ContentControl x:Name="Editor" DockPanel.Dock="Right" Focusable="False" Content="{Binding Mode=OneWay}"
+                                                        ContentTemplate="{StaticResource QuantityEditor}" />
+                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Path=DisplayName, Mode=OneWay}" />
+                                    </DockPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Path=IsStack, Mode=OneWay}" Value="False">
+                                            <Setter TargetName="Editor" Property="ContentTemplate" Value="{x:Null}" />
+                                            <Setter TargetName="Editor" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Path=HasRanks, Mode=OneWay}" Value="True">
+                                            <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource RankEditor}" />
+                                            <Setter TargetName="Editor" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <core:ItemBrowser x:Name="Browser"
+                      RanksTemplate="{StaticResource RowRanks}"
+                      YoursTemplate="{StaticResource RowYours}"
+                      ActionTemplate="{StaticResource RowAction}"
+                      DetailsTemplate="{StaticResource RowDetails}"
+                      Note="One row per item. The arrow shows every copy. Research, powers, skills and plot items are protected: they can only be changed with Advanced on.">
+        <core:ItemBrowser.Footer>
+            <Border Margin="0,3" Padding="3" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Margin="5,4" Text="Choose an item to see all its values."
+                               Visibility="{Binding Path=HasNoSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Visibility="{Binding Path=HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Bad}"
+                                   Visibility="{Binding Path=Inventory.ShowProtectedNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                   Text="Plot items, research, powers and skills are protected, because they are tied to the story and to your skill points. Turn on Advanced at the top to change them." />
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
+                                        DataContext="{Binding Path=Inventory.SelectedItem, Mode=OneWay}">
+                                <Button Padding="10,3" Margin="2,1" IsEnabled="{Binding Path=CanChange, Mode=OneWay, FallbackValue=False}" Content="Duplicate" ToolTip="Ctrl+D"
+                                        cal:Message.Attach="[Event Click] = [Action Duplicate($dataContext)]" />
+                                <Button Padding="10,3" Margin="2,1" IsEnabled="{Binding Path=CanChange, Mode=OneWay, FallbackValue=False}" Content="Remove" ToolTip="Delete"
+                                        cal:Message.Attach="[Event Click] = [Action Remove($dataContext)]" />
+                            </StackPanel>
+                            <Expander AutomationProperties.Name="All values">
+                                <Expander.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontWeight="Bold" Text="{Binding Path=Inventory.SelectedItem.DisplayName, Mode=OneWay}" />
+                                        <TextBlock Margin="8,0" Text="all values" />
+                                    </StackPanel>
+                                </Expander.Header>
+                                <ScrollViewer MaxHeight="170" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ContentControl IsTabStop="False"
+                                                    cal:View.Model="{Binding Path=Inventory.SelectedItem, Mode=OneWay}"
+                                                    IsEnabled="{Binding Path=Inventory.CanEditSelectedItem, Mode=OneWay}" />
+                                </ScrollViewer>
+                            </Expander>
+                        </DockPanel>
+                    </StackPanel>
+                    <TextBlock Margin="5,2" TextWrapping="Wrap" Foreground="{DynamicResource Theme.Good}" Text="{Binding Path=Status, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+        </core:ItemBrowser.Footer>
+    </core:ItemBrowser>
+</UserControl>

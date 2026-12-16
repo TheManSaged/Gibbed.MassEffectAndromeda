@@ -85,6 +85,7 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             set
             {
                 this._SelectedItem = value;
+                this.OwnedItems.SelectRowOf(value); // MODIFIED
                 this.NotifyOfPropertyChange(() => this.SelectedItem);
                 this.NotifyOfPropertyChange(() => this.CanEditSelectedItem);
                 this.NotifyOfPropertyChange(() => this.ShowProtectedNote);
@@ -107,16 +108,14 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         {
             this._Items = new ObservableCollection<Items.ItemViewModel>();
             this._RawItems = new List<InventoryComponent.RawItemData>();
-            Editing.ItemIcons.Instance.PropertyChanged += (s, e) =>
+            this._OwnedItems = new OwnedItemsViewModel(this);
+            this._AddItems = new AddItemsViewModel(this);
+            Editing.AdvancedMode.Instance.PropertyChanged += (s, e) =>
             {
                 foreach (var item in this._Items)
                 {
-                    item.NotifyOfPropertyChange(() => item.Icon);
+                    item.NotifyOfPropertyChange(() => item.CanChange);
                 }
-                this.AddItems.UpdateIcons();
-            };
-            Editing.AdvancedMode.Instance.PropertyChanged += (s, e) =>
-            {
                 this.NotifyOfPropertyChange(() => this.CanEditSelectedItem);
                 this.NotifyOfPropertyChange(() => this.ShowProtectedNote);
             };
@@ -125,11 +124,12 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
         /// <summary>MODIFIED: plot items, research, powers and skills can only be changed in Advanced mode.</summary>
         public bool CanEditSelectedItem
         {
-            get
-            {
-                return this._SelectedItem != null &&
-                       (this._SelectedItem.IsProtected == false || Editing.AdvancedMode.Instance.IsOn == true);
-            }
+            get { return this._SelectedItem != null && this.CanChange(this._SelectedItem); }
+        }
+
+        internal bool CanChange(Items.ItemViewModel item)
+        {
+            return item.CanChange;
         }
 
         public bool ShowProtectedNote
@@ -137,23 +137,9 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             get { return this._SelectedItem != null && this.CanEditSelectedItem == false; }
         }
 
-        public Editing.RiskInfo RankRisk
-        {
-            get { return Editing.RiskInfo.NewItem; }
-        }
-
-        #region Add items, search and categories (MODIFIED: not part of Gibbed's original)
-        internal class CategoryFilter
-        {
-            public ItemCategory? Value { get; set; }
-            public string Text { get; set; }
-        }
-
-        private AddItemsViewModel _AddItems;
-        private string _Filter = "";
-        private List<CategoryFilter> _Categories;
-        private CategoryFilter _SelectedCategory;
-
+        #region Pages (MODIFIED: not part of Gibbed's original)
+        private readonly OwnedItemsViewModel _OwnedItems;
+        private readonly AddItemsViewModel _AddItems;
         private int _SelectedPage;
 
         /// <summary>0 = your items, 1 = add items.</summary>
@@ -167,88 +153,35 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             }
         }
 
-        /// <summary>Selects an item, without a search that could hide it.</summary>
-        public void ShowItem(Items.ItemViewModel item)
+        public OwnedItemsViewModel OwnedItems
         {
-            this.SelectedPage = 0;
-            this._SelectedCategory = this.Categories[0];
-            this.Filter = "";
-            this.SelectedItem = item;
+            get { return this._OwnedItems; }
         }
-
-        /// <summary>Raised when other items should be shown. The view filters the list with IsShown.</summary>
-        public event EventHandler FilterChanged;
 
         public AddItemsViewModel AddItems
         {
-            get { return this._AddItems ?? (this._AddItems = new AddItemsViewModel(this)); }
+            get { return this._AddItems; }
         }
 
-        public string Filter
+        /// <summary>Selects an item on "Your items".</summary>
+        public void ShowItem(Items.ItemViewModel item)
         {
-            get { return this._Filter; }
-            set
-            {
-                this._Filter = value ?? "";
-                this.OnFilterChanged();
-            }
+            this.SelectedPage = 0;
+            this._OwnedItems.ShowItem(item);
         }
 
-        public List<CategoryFilter> Categories
+        /// <summary>Called after every change of the inventory.</summary>
+        internal void UpdateOwned()
         {
-            get
-            {
-                if (this._Categories == null)
-                {
-                    this._Categories = new List<CategoryFilter>() { new CategoryFilter() { Text = "All categories" } };
-                    this._Categories.AddRange(
-                        Enum.GetValues(typeof(ItemCategory))
-                            .Cast<ItemCategory>()
-                            .Select(c => new CategoryFilter() { Value = c, Text = AddableItems.GetCategoryName(c) }));
-                    this._SelectedCategory = this._Categories[0];
-                }
-                return this._Categories;
-            }
+            this.ClearStatus(); // what it says may have been undone
+            this._OwnedItems.UpdateOwned();
+            this._AddItems.UpdateOwned();
         }
 
-        public CategoryFilter SelectedCategory
+        internal void ClearStatus()
         {
-            get { return this._SelectedCategory; }
-            set
-            {
-                this._SelectedCategory = value ?? this.Categories[0];
-                this.OnFilterChanged();
-            }
-        }
-
-        private void OnFilterChanged()
-        {
-            this.NotifyOfPropertyChange(() => this.Filter);
-            this.NotifyOfPropertyChange(() => this.SelectedCategory);
-            if (this.FilterChanged != null)
-            {
-                this.FilterChanged(this, EventArgs.Empty);
-            }
-        }
-
-        public bool IsShown(Items.ItemViewModel item)
-        {
-            var category = AddableItems.GetCategory(item.PartitionName, item.Definition);
-            if (this._SelectedCategory != null && this._SelectedCategory.Value != null && this._SelectedCategory.Value != category)
-            {
-                return false;
-            }
-            if (this._Filter.Trim().Length == 0)
-            {
-                return true;
-            }
-            var text = string.Join(" ",
-                                   item.DisplayName,
-                                   item.DisplayGroup,
-                                   AddableItems.GetCategoryName(category),
-                                   item.PartitionName.Substring(item.PartitionName.LastIndexOf('/') + 1));
-            return this._Filter.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                       .All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+            this._OwnedItems.ClearStatus();
+            this._AddItems.ClearStatus();
         }
         #endregion
 
@@ -287,58 +220,29 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Core
             throw new NotSupportedException();
         }
 
+        /// <summary>MODIFIED: a copy of an item, with a number of its own.</summary>
+        internal Items.ItemViewModel AddCopy(Items.ItemViewModel item)
+        {
+            var viewModel = CreateViewModel(this.NextItemId++, (ItemData)item.Data.Clone());
+            this.Items.Add(viewModel);
+            return viewModel;
+        }
+
+        /// <summary>MODIFIED: protected items only after a question, even in Advanced mode.</summary>
+        internal bool ConfirmDelete(Items.ItemViewModel item)
+        {
+            return item.IsProtected == false ||
+                   this.Shell.AskRisk("Delete " + item.DisplayName + "?\n\n" + Editing.RiskInfo.Protected.Text) == true;
+        }
+
         public void DuplicateSelectedItem()
         {
-            if (this.CanEditSelectedItem == false)
-            {
-                return;
-            }
-
-            var item = (ItemData)this.SelectedItem.Data.Clone();
-            var id = this.NextItemId++;
-
-            Items.ItemViewModel viewModel;
-            if (item.GetType() == typeof(ItemData))
-            {
-                viewModel = new Items.ItemViewModel(id, item);
-            }
-            else if (item.GetType() == typeof(GearItemData))
-            {
-                viewModel = new Items.GearItemViewModel(id, (GearItemData)item);
-            }
-            else if (item.GetType() == typeof(RangedWeaponItemData))
-            {
-                viewModel = new Items.RangedWeaponItemViewModel(id, (RangedWeaponItemData)item);
-            }
-            else if (item.GetType() == typeof(PowerItemData))
-            {
-                viewModel = new Items.PowerItemViewModel(id, (PowerItemData)item);
-            }
-            else
-            {
-                throw new NotSupportedException();
-            }
-
-            this.Items.Add(viewModel);
-            this.SelectedItem = viewModel;
+            this._OwnedItems.Duplicate(this.SelectedItem);
         }
 
         public void DeleteSelectedItem()
         {
-            if (this.CanEditSelectedItem == false)
-            {
-                return;
-            }
-
-            // MODIFIED: protected items only after a question, even in Advanced mode.
-            if (this.SelectedItem.IsProtected == true &&
-                this.Shell.AskRisk("Delete " + this.SelectedItem.DisplayName + "?\n\n" + Editing.RiskInfo.Protected.Text) == false)
-            {
-                return;
-            }
-
-            this.Items.Remove(this.SelectedItem);
-            this.SelectedItem = this.Items.FirstOrDefault();
+            this._OwnedItems.Remove(this.SelectedItem);
         }
     }
 }

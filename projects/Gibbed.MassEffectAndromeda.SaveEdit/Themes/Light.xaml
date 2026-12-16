@@ -31,6 +31,7 @@
     <SolidColorBrush x:Key="Theme.Text" Color="Black" />
     <SolidColorBrush x:Key="Theme.Muted" Color="#595959" />
     <SolidColorBrush x:Key="Theme.Border" Color="LightGray" />
+    <SolidColorBrush x:Key="Theme.BadgeBorder" Color="#767676" />
     <SolidColorBrush x:Key="Theme.Accent" Color="#2B5FB8" />
     <SolidColorBrush x:Key="Theme.AccentText" Color="White" />
     <SolidColorBrush x:Key="Theme.Good" Color="DarkGreen" />

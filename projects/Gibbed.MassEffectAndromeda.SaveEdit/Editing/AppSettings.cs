@@ -40,6 +40,10 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Editing
         [JsonProperty("dark")]
         public bool IsDark { get; set; }
 
+        /// <summary>The name of an ItemColorMode, or null for the normal one.</summary>
+        [JsonProperty("color_items_by", NullValueHandling = NullValueHandling.Ignore)]
+        public string ColorItemsBy { get; set; }
+
         /// <summary>Defaults if there is no file, or if it can't be read.</summary>
         public static AppSettings Load()
         {

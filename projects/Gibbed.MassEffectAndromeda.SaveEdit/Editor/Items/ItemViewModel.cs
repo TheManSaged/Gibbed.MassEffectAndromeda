@@ -62,11 +62,35 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
         }
         #endregion
 
-        #region Risk (MODIFIED: not part of Gibbed's original)
-        /// <summary>From the user's own game, or null.</summary>
-        public System.Windows.Media.ImageSource Icon
+        #region List (MODIFIED: not part of Gibbed's original)
+        /// <summary>All ranks of this item, for the row it is in.</summary>
+        public AddableItems.Group Group
         {
-            get { return Editing.ItemIcons.Instance.Get(this._Item.PartitionName); }
+            get { return AddableItems.GetGroup(this._Item.PartitionName, this._Item.Definition); }
+        }
+
+        /// <summary>1 and up, or 0 without a rank.</summary>
+        public int Rank
+        {
+            get { return ItemLabels.GetRank(this._Item.PartitionName, this._Item.Definition); }
+        }
+
+        public bool IsStack
+        {
+            get { return this._Item.GetType() == typeof(ItemData); }
+        }
+
+        /// <summary>Plot items, research, powers and skills can only be changed in Advanced mode.</summary>
+        public bool CanChange
+        {
+            get { return this.IsProtected == false || Editing.AdvancedMode.Instance.IsOn == true; }
+        }
+        #endregion
+
+        #region Risk (MODIFIED: not part of Gibbed's original)
+        public Editing.RiskInfo RankRisk
+        {
+            get { return Editing.RiskInfo.NewItem; }
         }
 
         public bool IsProtected
@@ -116,20 +140,9 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
             get { return this._Item; }
         }
 
-        public bool UsesTier
-        {
-            get
-            {
-                return this._Item.Definition.Type == GameInfo.ItemType.MeleeWeapon ||
-                       this._Item.Definition.Type == GameInfo.ItemType.RangedWeapon ||
-                       this._Item.Definition.Type == GameInfo.ItemType.Gear ||
-                       this._Item.Definition.Type == GameInfo.ItemType.Research;
-            }
-        }
-
         public virtual string DisplayName
         {
-            get { return this.GetDisplayName(); }
+            get { return ItemLabels.GetLabel(this._Item.PartitionName, this._Item.Definition); } // MODIFIED: slot, unique
         }
 
         public string DisplayGroup
@@ -197,90 +210,6 @@ namespace Gibbed.MassEffectAndromeda.SaveEdit.Items
         private int GetDisplayGroupOrder(GameInfo.ItemType type)
         {
             return type.GetDisplayOrder();
-        }
-
-        private string GetDisplayName()
-        {
-            var name = string.IsNullOrEmpty(this._Item.Definition.Name)
-                           ? this._Item.PartitionName
-                           : this._Item.Definition.Name;
-
-            if (this.UsesTier == true)
-            {
-                var tier = this._Item.Definition.Tier;
-                if (tier >= 0)
-                {
-                    switch (tier)
-                    {
-                        case 0:
-                        {
-                            name += " I";
-                            break;
-                        }
-
-                        case 1:
-                        {
-                            name += " II";
-                            break;
-                        }
-
-                        case 2:
-                        {
-                            name += " III";
-                            break;
-                        }
-
-                        case 3:
-                        {
-                            name += " IV";
-                            break;
-                        }
-
-                        case 4:
-                        {
-                            name += " V";
-                            break;
-                        }
-
-                        case 5:
-                        {
-                            name += " VI";
-                            break;
-                        }
-
-                        case 6:
-                        {
-                            name += " VII";
-                            break;
-                        }
-
-                        case 7:
-                        {
-                            name += " VIII";
-                            break;
-                        }
-
-                        case 8:
-                        {
-                            name += " IX";
-                            break;
-                        }
-
-                        case 9:
-                        {
-                            name += " X";
-                            break;
-                        }
-
-                        default:
-                        {
-                            name += " #" + tier;
-                            break;
-                        }
-                    }
-                }
-            }
-            return name;
         }
     }
 }
