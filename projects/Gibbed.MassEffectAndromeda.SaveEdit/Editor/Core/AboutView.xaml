@@ -91,6 +91,11 @@
             <LineBreak />
             <LineBreak />
             <Run Text="For anyone else I missed, you know who you are!" FontWeight="Bold" />
+            <LineBreak />
+            <LineBreak />
+            <Run Text="Third-party parts" FontWeight="Bold" />
+            <LineBreak />
+            <Run Text="Some icons by " /><Hyperlink NavigateUri="https://p.yusukekamiyamane.com/" se:HyperlinkExtensions.IsExternal="true">Yusuke Kamiyamane</Hyperlink><Run Text=", licensed under " /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/3.0/" se:HyperlinkExtensions.IsExternal="true">CC BY 3.0</Hyperlink><Run Text=". Also uses Caliburn.Micro, Newtonsoft.Json, Extended WPF Toolkit and System.Windows.Interactivity; the item picture tool uses NLog, YamlDotNet and Zstandard. Licenses: THIRD_PARTY_NOTICES.txt, next to this program." />
         </TextBlock>
     </StackPanel>
 </UserControl>

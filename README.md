@@ -76,3 +76,5 @@ Format notes for the PS4 save container and the progression data are in [docs/PS
 
 - Original editor: **Rick Gibbed** — https://github.com/gibbed/Gibbed.MassEffectAndromeda — please support his work.
 - This build modifies his source under the zlib license. The original `LICENSE.txt` is kept unchanged. Changed files are marked `MODIFIED` in comments, and the app's title and About tab say it is a modified version.
+- Some icons by [Yusuke Kamiyamane](https://p.yusukekamiyamane.com/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- Libraries: Caliburn.Micro, Newtonsoft.Json, Extended WPF Toolkit 3.2.0 and System.Windows.Interactivity; the item picture tool also uses NLog, YamlDotNet and Zstandard. Their licenses are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which must stay with every copy of the editor.
